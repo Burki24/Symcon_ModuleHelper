@@ -25,7 +25,7 @@ Danach einen Private Key erzeugen und die App für diese Repositories installier
 - `OpenShutterButtonControl`
 - `IPSViewAssistant`
 - `JSLive`
-- `SymconiCloud` (Zielbranch `dev`; vorhandene `.helper-sync.json`)
+- `iCloudServices` (Zielbranch `dev`; vorhandene `.helper-sync.json`)
 - `Symcon_Z2MAutomations` (Zielbranch `dev`; die weiterhin benötigten Helper sind über
   `.helper-sync.json` abonniert; keine IPSView-Administration)
 
