@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "repository": "Burki24/Symcon_ModuleHelper",
-  "repository_version": "3.30.12",
+  "repository_version": "3.30.13",
   "helpers": {
     "ChunkedJsonTransferHelper": {
       "file": "src/ChunkedJsonTransferHelper.php",
@@ -448,6 +448,6 @@
       "sha256": "026449d04c60e1623c2f66dd7df38334f1168196b534b96a411e9285a81f1a94"
     }
   },
-  "repository_build": 88066740,
-  "repository_date": 1797687169
+  "repository_build": 186195148,
+  "repository_date": 1798184912
 }
