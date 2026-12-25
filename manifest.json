@@ -410,6 +410,42 @@
       "file": "src/VariablePresentationNormalizationHelper.php",
       "version": "1.0.4",
       "sha256": "3f3e3043ed79b469cd7da0f81e464d097e5d526e96b0c04f8740198f653b09a2"
+    },
+    "MapVisualizationHelper": {
+      "file": "src/MapVisualizationHelper.php",
+      "version": "1.0.0",
+      "dependencies": [
+        "HelperTranslationHelper",
+        "SVGPreviewHelper"
+      ],
+      "assets": [
+        {
+          "file": "src/maps/markers.js",
+          "target": "maps/markers.js",
+          "sha256": "04cce8a245b3c2db17d0174d02a91cfb3562e95b65f9f755e0c84adefffcb9e6"
+        },
+        {
+          "file": "src/maps/markers.css",
+          "target": "maps/markers.css",
+          "sha256": "1f7164ffafc3be2684c531913adfcdc2c8f187d193f9573bc16b47672f7f71c1"
+        },
+        {
+          "file": "src/maps/controls.js",
+          "target": "maps/controls.js",
+          "sha256": "fbdc2844ad78059cf9dec0ccd27a078604171e5cbb90ad096eb1cb09c6a4fba0"
+        },
+        {
+          "file": "src/maps/controls.css",
+          "target": "maps/controls.css",
+          "sha256": "63180734379306f14b4e3f0ac8a2d96a5701e17b85c2dbfeddf016bc8b244f39"
+        },
+        {
+          "file": "src/translations/MapVisualizationHelper.json",
+          "target": "translations/MapVisualizationHelper.json",
+          "sha256": "0a06450730b840352378dfe04fce223f99dd12bfc211213f71a52b19aaf70f0d"
+        }
+      ],
+      "sha256": "026449d04c60e1623c2f66dd7df38334f1168196b534b96a411e9285a81f1a94"
     }
   },
   "repository_build": 88066740,

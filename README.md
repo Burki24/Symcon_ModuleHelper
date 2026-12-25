@@ -26,8 +26,9 @@ Die Deklarationen selbst liegen in einer bedingten Definition. Ein früher
 gecachten Dateien nicht. Der Regressionstest lädt beide Bibliothekskopien
 zunächst getrennt in einen aktiven OPcache und prüft anschließend beide
 Ladereihenfolgen wiederholt über denselben lokalen PHP-Testserver. Er prüft
-ausdrücklich, dass alle 16 Helper-Dateien schon vor dem gemeinsamen Laden
-gecacht sind; zusätzliche CLI-Prüfungen laufen ohne OPcache.
+ausdrücklich, dass alle geprüften Helper-Dateien schon vor dem gemeinsamen
+Laden gecacht sind. Der Test umfasst auch den Kartenhelper mit zwei physischen
+Kopien. Zusätzliche CLI-Prüfungen laufen ohne OPcache.
 
 Alle beteiligten Libraries müssen das regulär verteilte, zusammen geprüfte
 Bundle erhalten. Der Schutz lädt keine neue Version über eine bereits aktive
@@ -1789,6 +1790,64 @@ Ein manueller Lauf ist über `workflow_dispatch` möglich; dabei kann ein einzel
 
 Verteilungsläufe werden serialisiert. Bei instabilem GitHub-PR-Status wartet der Sync höchstens 72 Versuche mit fünf Sekunden Abstand (rund sechs Minuten zuzüglich API-Laufzeit). Ein Consumer-Fehler stoppt nur dessen Verarbeitung; andere Consumer und Zielbranches werden weiterhin bearbeitet. Die Actions-Zusammenfassung listet das Ergebnis je Zielbranch auf. Offene Fehler führen nach Abschluss aller Consumer weiterhin zu einem fehlgeschlagenen Lauf. „Processed“ bestätigt die Bearbeitung, nicht den erfolgreichen Merge. Nach Behebung der Ursache kann der bestehende Workflow erneut gestartet werden; bereits aktuelle Bundles werden übersprungen.
 
+
+## MapVisualizationHelper
+
+OpenWoIst und iCloud Services abonnieren diesen Baustein für Kachel und IPSView.
+Er verwendet `HelperTranslationHelper` und `SVGPreviewHelper`. Die Grundkarte
+ist ein separates Abonnement. Die [Architekturentscheidung](docs/ADR-map-visualization.md)
+beschreibt die Aufteilung und die Kompatibilität der gespeicherten Werte.
+
+### PHP und Ressourcen
+
+`MapVisualizationAssets($base = [])` ergänzt die Schlüssel `css` und `script`
+von `OpenFreeMapAssets(...)` um die lokalen Dateien `maps/markers.*` und
+`maps/controls.*`. Erst Leaflet laden, dann das Bundle und zuletzt das
+Modulskript. Der Helper registriert keine Properties, Timer oder WebHooks.
+
+| Geschützte Methoden | Vertrag |
+| --- | --- |
+| `MapMarkerSizeField($prefix, $radius)`, `MapMarkerDiameter($size, $radius)` | Feld `<prefix>MarkerSize` in der gespeicherten Einheit. Standard ist der Durchmesser (18–96 px). Bei `true` den Radius auf 4–48 px begrenzen und einmal verdoppeln. |
+| `MapBorderField($name, $values)`, `MapBorderMode($mode, $legacyOutline)` | `off`, `custom`, `all` mit typgetreuen gespeicherten Werten. Ältere leere Werte folgen dem bisherigen Schalter. Numerische Werte 0, 1, 2 bleiben gültig. |
+| `MapFontSizeField($prefix)`, `MapFontSize($size)` | Eigenständige Schriftgröße von 10 bis 28 px. Geerbte IPSView-Schrift bleibt beim Stilprofil. |
+| `MapColorField($name, $caption)`, `MapColorCSS($color)` | Farbfeld und begrenzter RGB-Wert als CSS-Farbe. |
+| `MapZoneStyle($row, $defaultColor)` | Nur optionale Farbe und Ausblendung, getrennt von der Geometrie und vom fachlichen Zustand. |
+| `MapDesignerColors($items)`, `MapColorGuidePanel(...)` | Lokalisierte Feldnamen, beschriftete SVG-Farbkarte, Legende und optionale Paletten. Nur vertrauenswürdige Zeichnungen mit XML-geschützten Beschriftungen übergeben. |
+
+### JavaScript
+
+`SymconMapMarkers.createOverlay(map, {onSelect, language, groupLabel})`
+bindet eine Ebene an eine Leaflet-Karte. `onSelect(id, grouped)` meldet
+die Auswahl. `groupLabel` enthält den Platzhalter `%d`. Mit
+`update(rows, zones, {diameter, selected, emphasis, border})` aktualisiert das
+Modul die Ebene, ohne die Kamera zu verändern. `emphasis` ist der optionale
+Zuschlag zum Durchmesser bei Auswahl. `select(id)` ändert die Hervorhebung.
+`markers` enthält die Leaflet-Marker nach ID, `zones` die sichtbare FeatureGroup.
+
+- Eine Zeile enthält eine stabile String-ID `id`, `name`, `location` als
+  Breitengrad/Längengrad-Paar und `stale`. Fakultativ sind `title`, `popup`
+  als DOM-Knoten, `kind` für das CSS des Moduls, `defaultColor`, `color`,
+  `initials` und `symbol`. Die Symbolnamen sind `car`, `person`, `phone`,
+  `paw`, `watch`, `tablet` und `computer`. Bis zu drei Buchstaben oder Ziffern
+  haben Vorrang. Das Modul löst Modellnamen auf.
+- Eine Zone enthält `name`, `latitude`, `longitude` und `radius` in Metern.
+  `hidden: true` blendet sie aus. RGB-Ganzzahlen und sechsstellige Hex-Farben
+  sind zulässig. Die fachliche Validierung erfolgt vor dem Aufruf.
+- `SymconMapControls` stellt `observeMap`, `resizeMap`, `bindDivider`,
+  `bindFilter`, `syncChoices`, `matchesFilters` und `createOrder` bereit.
+  Filterpaare werden mit UND kombiniert. Eine leere Auswahl schränkt die
+  Liste nicht ein. Die Sortierung meldet dem Modul über `move(key, before)`
+  den Zielschlüssel oder einen leeren String für das Listenende. `restore()`
+  fordert die Standardreihenfolge an. Während `dragging` die Liste stehen
+  lassen. Der Trenner verwendet den bisherigen Speicherschlüssel je Ausgabe
+  und die angegebene Einheit (Prozent oder Pixel).
+
+Die eigenständigen Tests laufen mit `node tests/map-markers.js`,
+`node tests/map-controls.js` und `php tests/run.php`. Für die optionale
+Browserprüfung im jeweiligen Modul `node tests/map-browser.js` mit Playwright
+und Chromium starten. `SYMCON_MODULE_HELPER` kann auf den zentralen Checkout
+verweisen. Die Testseiten verwenden synthetische Daten und lokale Kartenstile.
+Die Tests prüfen beide Ausgaben mit sechs Größen und zwei Farbschemata.
 
 ## OpenFreeMapHelper
 

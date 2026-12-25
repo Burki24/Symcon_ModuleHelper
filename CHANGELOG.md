@@ -2,6 +2,9 @@
 
 ## Neu
 
+- `MapVisualizationHelper` bündelt Marker, Gruppenauswahl, Zonenkreise,
+  Listenbedienung und Designerfelder für Leaflet-Karten in Kachel und IPSView.
+  Gespeicherte Radien und Durchmesser behalten ihre bisherige Bedeutung.
 - `VariablePresentationNormalizationHelper` ergänzt lesende, verlustbewusste Schnappschüsse
   nativer Darstellungen und Legacy-Profile für JSLive und SymconECharts. Native
   Definitionen erhalten Formatierung, Zustände, Icons und Farben; unbekannte

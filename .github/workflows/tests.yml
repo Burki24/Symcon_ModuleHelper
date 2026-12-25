@@ -92,6 +92,11 @@ jobs:
       - name: Validate vector map themes and persistence
         run: node tests/openfreemap.js
 
+      - name: Validate map overlays and controls
+        run: |
+          node tests/map-markers.js
+          node tests/map-controls.js
+
       - name: PHP lint
         shell: bash
         run: |

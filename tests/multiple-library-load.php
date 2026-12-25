@@ -9,7 +9,7 @@ function multipleLibraryHelpers(): array
 {
     return [
         'ConfigurationFormHelper', 'DataFlowHelper', 'DebugHelper', 'HelperTranslationHelper',
-        'GeofenceHelper', 'PersistentJsonCacheHelper', 'ReverseGeocodingHelper',
+        'GeofenceHelper', 'MapVisualizationHelper', 'PersistentJsonCacheHelper', 'ReverseGeocodingHelper',
         'ResponsiveVisualizationHelper', 'VariablePresentationNormalizationHelper',
         'VisualizationAssetHelper', 'VisualizationThemeHelper'
     ];
@@ -201,6 +201,7 @@ try {
                 throw new RuntimeException('Cannot copy a canonical helper.');
             }
         }
+        copy(__DIR__ . '/../src/SVGPreviewHelper.php', $directory . '/SVGPreviewHelper.php');
         copy(__DIR__ . '/../src/VisualizationThemeConfigurationHelper.php', $directory . '/VisualizationThemeConfigurationHelper.php');
         mkdir($directory . '/translations', 0700);
         copy(__DIR__ . '/../src/translations/VisualizationThemeConfigurationHelper.json', $directory . '/translations/VisualizationThemeConfigurationHelper.json');
@@ -223,7 +224,7 @@ try {
     multipleLibraryOpcodeCache($multipleLibraryDirectories);
 } finally {
     foreach ($multipleLibraryDirectories as $directory) {
-        foreach (['VisualizationThemeConfigurationHelper.php', 'translations/VisualizationThemeConfigurationHelper.json', 'translations/SameCatalog.json'] as $relative) {
+        foreach (['SVGPreviewHelper.php', 'VisualizationThemeConfigurationHelper.php', 'translations/VisualizationThemeConfigurationHelper.json', 'translations/SameCatalog.json'] as $relative) {
             if (is_file($directory . '/' . $relative)) {
                 unlink($directory . '/' . $relative);
             }
