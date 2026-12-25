@@ -1,5 +1,13 @@
 # Symcon ModuleHelper & IPSView – Project Status
 
+## Copying IPSView styles in the configuration form
+
+The copy action stages editable style values through `UpdateFormField`.
+Apply persists the custom style. Discard restores the saved source and values.
+Preset, native media and Style Profile V1 flows pass the helper tests. Locally
+generated bundles pass the offline checks in OpenWoIst and SymconiCloud.
+Native verification follows the regular bundle distribution.
+
 ## Shared Leaflet overlays and controls
 
 OpenWoIst and iCloud Services share map presentation, marker placement, zone

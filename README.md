@@ -1330,13 +1330,13 @@ gespeicherten Custom-Werte bleiben dadurch beim Ausprobieren einer Vorgabe
 unangetastet.
 
 Über **In benutzerdefinierten Stil übernehmen** lassen sich die aktuell
-wirksamen Werte vollständig in die Custom-Properties kopieren. Die Stilquelle
-wechselt anschließend auf **Benutzerdefinierter Stil**, sodass das Preset oder
-Profil als Ausgangspunkt frei individualisiert werden kann. Kopiert werden
-Farben, Deckkräfte, Schriftfamilie, Schriftschnitt, Basisschriftgröße,
-Schriftskalierung, Radien, Rahmen-/Linienstärken, Schattenparameter,
-Inaktivitäts-Opacity und Verlaufsstärke. **Transparenter Hintergrund** bleibt
-bewusst eine globale Einstellung und wird dabei nicht überschrieben.
+wirksamen Werte als **Benutzerdefinierter Stil** im Formular vorbelegen. Die
+Werte können dort weiter angepasst werden. **Übernehmen** speichert sie,
+**Verwerfen** stellt die zuletzt gespeicherte Stilquelle und ihre Werte wieder
+her. Kopiert werden Farben, Deckkräfte, Schriftfamilie, Schriftschnitt,
+Basisschriftgröße, die Schriftskalierung aus Stilprofilen, Radien, Rahmen- und
+Linienstärken, Schattenparameter, Inaktivitäts-Opacity und Verlaufsstärke.
+**Transparenter Hintergrund** bleibt eine globale Einstellung.
 
 Nicht zur aktiven Quelle gehörende Medienfelder werden im Formular
 ausgeblendet. Das Profil-Medienobjekt erscheint nur bei **Stilprofil**, das

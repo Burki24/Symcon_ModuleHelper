@@ -18,6 +18,11 @@ final class IPSViewStyleConfigurationHelperHarness
 
     private ?string $translationLanguage = null;
 
+    private string $styleDocument = '';
+
+    /** @var array<string,array<string,mixed>> */
+    private array $formUpdates = [];
+
     /** @var ?list<string> */
     private ?array $nativeFamilyNames = null;
 
@@ -78,10 +83,52 @@ final class IPSViewStyleConfigurationHelperHarness
         $this->properties[$name] = $value;
     }
 
+    public function setStyleDocument(string $document): void
+    {
+        $this->styleDocument = $document;
+    }
+
+    /** @return array<string,array<string,mixed>> */
+    public function formUpdates(): array
+    {
+        return $this->formUpdates;
+    }
+
+    public function discardForm(): void
+    {
+        $this->formUpdates = [];
+    }
+
+    public function applyForm(): void
+    {
+        foreach ($this->formUpdates as $name => $updates) {
+            if (array_key_exists('value', $updates) && array_key_exists($name, $this->properties)) {
+                $this->setProperty($name, $updates['value']);
+            }
+        }
+        $this->discardForm();
+    }
+
     /** @return array<string,mixed> */
     public function properties(): array
     {
         return $this->properties;
+    }
+
+    protected function ReadIPSViewStyleMediaContent(): string
+    {
+        return $this->styleDocument;
+    }
+
+    protected function ReadIPSViewStyleProfileMediaContent(): string
+    {
+        return $this->styleDocument;
+    }
+
+    protected function UpdateFormField(string $name, string $parameter, mixed $value): bool
+    {
+        $this->formUpdates[$name][$parameter] = $value;
+        return true;
     }
 
     protected function HelperTranslationLanguageOverride(): ?string
