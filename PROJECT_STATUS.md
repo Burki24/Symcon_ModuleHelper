@@ -1,5 +1,14 @@
 # Symcon ModuleHelper & IPSView – Project Status
 
+## Shared Leaflet overlays and controls
+
+OpenWoIst and iCloud Services share map presentation, marker placement, zone
+labels, filter controls, reordering and divider behavior in both outputs.
+The existing iframe and authenticated transport contracts remain in each library.
+See [map architecture](docs/ADR-map-visualization.md) for boundaries and units.
+The offline Chromium checks exercise the actual generated documents, including
+the IPSView frame. Native host verification remains separate.
+
 ## Map filter and scroll persistence (2026-10-27)
 
 The shared OpenFreeMap createViewState API accepts optional bounded filter and

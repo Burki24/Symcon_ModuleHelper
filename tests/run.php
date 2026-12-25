@@ -23,6 +23,7 @@ $tests = [
     'parent-connection.php',
     'visualization-asset.php',
     'openfreemap.php',
+    'map-visualization.php',
     'svg-preview.php',
     'helper-translation.php',
     'json-style.php',

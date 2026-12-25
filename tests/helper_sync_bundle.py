@@ -295,7 +295,8 @@ source_map_assets = {
     path.relative_to(ROOT / "src").as_posix()
     for path in (ROOT / "src/maps").rglob("*") if path.is_file()
 }
-if not source_map_assets.issubset(expected_map_assets):
+overlay_assets = {"maps/markers.js", "maps/markers.css", "maps/controls.js", "maps/controls.css"}
+if not source_map_assets.issubset(expected_map_assets | overlay_assets):
     raise SystemExit("New map resources must be covered by the distribution contract.")
 for path in expected_map_assets | {
     "OpenFreeMapHelper.php", "HelperTranslationHelper.php", "VisualizationAssetHelper.php",
@@ -364,3 +365,18 @@ if raster_entries["RasterImageHelper"].get("dependencies", []):
     raise SystemExit("Raster image preparation has no additional helper dependencies.")
 
 print("Helper dependency bundle manifests verified, including raster image preparation.")
+
+map_files, map_entries = MODULE.bundle_files(
+    manifest, "MapVisualizationHelper", "libs/helper/MapVisualizationHelper.php"
+)
+map_dependencies = [entry["name"] for entry in map_entries["MapVisualizationHelper"]["dependencies"]]
+if map_dependencies != ["HelperTranslationHelper", "SVGPreviewHelper"]:
+    raise SystemExit(f"Unexpected map designer dependencies: {map_dependencies}")
+expected_map_paths = {
+    "MapVisualizationHelper.php", "HelperTranslationHelper.php", "SVGPreviewHelper.php",
+    *overlay_assets,
+    "translations/MapVisualizationHelper.json",
+}
+if map_files != {"libs/helper/" + name: (ROOT / "src" / name).read_bytes() for name in expected_map_paths}:
+    raise SystemExit("Map designer, controls and overlay sources must be distributed byte-for-byte.")
+print("Shared map bundle verified.")
