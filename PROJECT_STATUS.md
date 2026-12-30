@@ -1,5 +1,13 @@
 # Symcon ModuleHelper & IPSView – Project Status
 
+## Designer rollout for dashboards and simple views
+
+The shared panel builder now accepts static form sections and numbered,
+localized SVG guides. OpenHomeAlarm, iCloud Device, Calendar View, LMNB and
+Blue Iris use these contracts on their development branches. Blue Iris keeps
+the former colors until styling is enabled. Regular bundle distribution and
+native acceptance are still pending.
+
 ## Shared tile and IPSView designers
 
 OpenWoIst and the iCloud map, photos and presence widgets use the same section

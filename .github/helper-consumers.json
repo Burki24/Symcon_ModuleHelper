@@ -6,6 +6,10 @@
   },
   "consumers": [
     {
+      "repository": "Burki24/BlueIris",
+      "branch": "dev"
+    },
+    {
       "repository": "Burki24/LMNB",
       "branch": "dev"
     },

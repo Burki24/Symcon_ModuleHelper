@@ -106,12 +106,14 @@ visualization_theme_dependencies = visualization_theme_entry.get("dependencies",
 if [entry.get("name") for entry in visualization_theme_dependencies] != [
     "HelperTranslationHelper",
     "VisualizationThemeHelper",
+    "SVGPreviewHelper",
 ]:
     raise SystemExit(
         f"Unexpected visualization-theme dependencies: {visualization_theme_dependencies}"
     )
 
 expected_visualization_theme_files = {
+    "libs/helper/SVGPreviewHelper.php",
     "libs/helper/VisualizationThemeConfigurationHelper.php",
     "libs/helper/HelperTranslationHelper.php",
     "libs/helper/VisualizationThemeHelper.php",

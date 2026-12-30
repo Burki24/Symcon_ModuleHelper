@@ -278,6 +278,17 @@ foreach (['IPSViewStyleCriticalColor', 'IPSViewStylePopupShadowOpacity', 'IPSVie
     }
 }
 
+$illustrated = new class() extends IPSViewStyleConfigurationHelperHarness {
+    protected const IPSVIEW_DESIGNER_AREAS = ['Text' => [21, 33, 'Name'], 'Accent' => [120, 23, 'Focus']];
+};
+$illustrated->register();
+$illustrated->setProperty('IPSViewStyleSource', $illustrated::IPSVIEW_STYLE_SOURCE_DARK);
+$illustrated->setNativeFamilyNames([]);
+$illustrated->IPSViewStageCustomStyle();
+if (!isset($illustrated->formUpdates()['IPSViewStyleAccentColor']) || isset($illustrated->formUpdates()['IPSViewStyleCriticalColor'])) {
+    throw new RuntimeException('An illustrated designer must copy only mapped colors.');
+}
+
 $harness = new IPSViewStyleConfigurationHelperHarness();
 $harness->register();
 $properties = $harness->properties();

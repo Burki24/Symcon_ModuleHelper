@@ -1066,7 +1066,30 @@ und enden unabhängig von der Sprache mit `Output`, `Colors` bzw. `Style`,
 `Typography`, `Layout`, `Markers` oder `Guide`. Zusätzliche Panels behalten
 ihre eigenen Namen. Das Formular speichert keine Werte.
 
-Mit `protected function VisualizationThemeFormColorRoles(): array` wählt ein
+### Farbkarte und Formularvorlagen
+
+`InsertVisualizationDesigners($elements, $guide)` ergänzt die vorhandenen
+`ExpansionPanel`-Elemente `TileSettings` und `IPSViewSettings`. Der Aufrufer
+setzt zuerst die HTML-Ausgabefelder ein. Der Helper übernimmt Titel und
+Panelnamen. Er ordnet statische Gruppen namens `DesignerTypography` und
+`DesignerLayout` den entsprechenden Abschnitten zu. Übrige Felder gehören zu
+**Ausgabe und Verbindung**. Für eine einzelne Ausgabe kann das Modul weiterhin
+`VisualizationDesignerPanel()` direkt verwenden.
+
+Die Funktion für die Legende erhält `bool $ipsView` und die erzeugten Stilfelder.
+`VisualizationDesignerColorGuide()` verbindet ein **vertrauenswürdiges,
+statisches SVG-Fragment** im Bereich 480 × 320 mit einer Zuordnung aus
+Rollenname und `[x, y, Erklärung]`. Die Erklärung wird über den Modulkatalog
+übersetzt. Die Feldnamen kommen aus den sichtbaren bzw. beim Kopieren
+bearbeitbaren Farbfeldern. Nutzereingaben und Live-Daten gehören nicht ins SVG.
+`SVGPreviewHelper` wird mit dem Konfigurationshelper ausgeliefert.
+
+Die geschützten Konstanten `TILE_DESIGNER_AREAS` und `IPSVIEW_DESIGNER_AREAS`
+können dieselbe Zuordnung als Filter für die Stilfelder verwenden. Die
+bestehenden Methoden zur Rollenauswahl haben Vorrang. Beim Kopieren bleiben
+ausgeblendete Farben und Deckkraftwerte unverändert.
+
+Mit `protected function VisualizationThemeFormColorRoles()`: array` wählt ein
 Modul die sichtbaren Rollen, etwa `['Text', 'Background', 'Warning']`.
 Der Helper behält die zentrale Reihenfolge bei und zeigt zwei Farben pro Zeile.
 Ohne diese Methode erscheinen weiterhin alle neun Rollen in Dreierreihen.
