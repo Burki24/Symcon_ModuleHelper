@@ -144,7 +144,14 @@ def test_metadata_workflow_uses_repository_token_and_dispatches_sync() -> None:
     workflow = (ROOT / ".github" / "workflows" / "update-helper-metadata.yml").read_text(
         encoding="utf-8"
     )
-    assert "actions/create-github-app-token" not in workflow
+    release, sync_dev = workflow.split("      - name: Create repository token for protected dev")
+    assert "actions/create-github-app-token" not in release
+    assert "GH_TOKEN: ${{ github.token }}" in release
+    assert "actions/create-github-app-token@v3" in sync_dev
+    assert "permission-contents: write" in sync_dev
+    assert "GH_TOKEN: ${{ steps.dev-token.outputs.token }}" in sync_dev
+    assert 'git merge-base --is-ancestor "$dev_sha" "$main_sha"' in sync_dev
+    assert 'git/refs/heads/dev" -f sha="$main_sha" -F force=false' in sync_dev
     assert "actions: write" in workflow
     assert "gh workflow run helper-sync.yml" in workflow
     assert '--ref "${GITHUB_REF_NAME}"' in workflow

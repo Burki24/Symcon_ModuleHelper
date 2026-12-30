@@ -107,8 +107,18 @@ jobs:
             --ref "${GITHUB_REF_NAME}" \
             -f helper=all
 
+      - name: Create repository token for protected dev
+        id: dev-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.HELPER_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.HELPER_SYNC_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Fast-forward dev to released main
         if: success()
+        env:
+          GH_TOKEN: ${{ steps.dev-token.outputs.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -130,5 +140,5 @@ jobs:
             exit 1
           fi
 
-          git push origin "${main_sha}:refs/heads/dev"
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/dev" -f sha="$main_sha" -F force=false
           echo "Fast-forwarded dev to ${main_sha}."
