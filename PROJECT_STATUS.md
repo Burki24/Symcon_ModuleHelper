@@ -1,5 +1,9 @@
 # Symcon ModuleHelper & IPSView – Project Status
 
+## Automatic Visu Toolkit colors
+
+OpenWoIst opts into independent tile and custom IPSView color sources. The helper validates the eight schema 1 roles and eight palette entries, translates their names and publishes only the keys the module binds. A saved status-only link remains effective until the user chooses automatic colors or switches the link off. IPSView presets, media and stored local colors remain intact.
+
 ## Optional Visu Core status colors
 
 The VisuToolkitHelper connects independent tile and custom IPSView selections to validated schema 1 roles. The integration leaves stored colors, native overrides, presets and protected media intact. The helper is an explicit subscription for status-bearing consumers. It adds no dependency to IPSView Assistant.
