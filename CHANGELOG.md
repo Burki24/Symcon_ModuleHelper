@@ -2,6 +2,9 @@
 
 ## Neu
 
+- Kachel- und IPSView-Designer können dieselbe Abschnittsfolge verwenden.
+  Module wählen ihre sichtbaren Farbrollen. Beim Kopieren eines Stils
+  bleiben ausgeblendete Farbwerte erhalten.
 - `MapVisualizationHelper` bündelt Marker, Gruppenauswahl, Zonenkreise,
   Listenbedienung und Designerfelder für Leaflet-Karten in Kachel und IPSView.
   Gespeicherte Radien und Durchmesser behalten ihre bisherige Bedeutung.

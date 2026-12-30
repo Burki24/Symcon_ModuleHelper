@@ -6,7 +6,7 @@ use Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
 
 require_once __DIR__ . '/../src/VisualizationThemeConfigurationHelper.php';
 
-final class VisualizationThemeConfigurationHelperHarness
+class VisualizationThemeConfigurationHelperHarness
 {
     use VisualizationThemeConfigurationHelper;
 
@@ -71,6 +71,27 @@ final class VisualizationThemeConfigurationHelperHarness
         return 'de';
     }
 }
+
+$tileDesigner = new class() extends VisualizationThemeConfigurationHelperHarness {
+    public function panel(): array
+    {
+        return $this->VisualizationDesignerPanel(false, 'Tile', $this->formItems(), ['type' => 'ExpansionPanel', 'items' => []], markers: [['type' => 'Label', 'caption' => 'Marker']]);
+    }
+    protected function VisualizationThemeFormColorRoles(): array
+    {
+        return ['Background', 'Text', 'Warning'];
+    }
+};
+$tileDesigner->register();
+$tileDesigner->set('VisualizationThemeUseCustomColors', true);
+$tileDesigner->set('VisualizationThemeHeadingColor', 0x654321);
+$panel = $tileDesigner->panel();
+assertSameValue(['TileDesignerColors', 'TileDesignerMarkers', 'TileDesignerGuide'], array_column($panel['items'], 'name'), 'Empty groups are omitted in the common section order.');
+assertSameValue(['Farben', 'Kartenmarker', 'Farbzuordnung'], array_column($panel['items'], 'caption'), 'Designer sections are localized.');
+$rows = array_slice($panel['items'][0]['items'], 2);
+assertSameValue([2, 1], array_map(static fn ($row) => count($row['items']), $rows), 'Filtered designers expose two colors per row.');
+assertSameValue(['VisualizationThemeTextColor', 'VisualizationThemeBackgroundColor', 'VisualizationThemeWarningColor'], array_column(array_merge(...array_column($rows, 'items')), 'name'), 'Only selected roles appear, in the shared order.');
+assertTrueValue(str_contains($tileDesigner->css(), '--symc-heading: #654321'), 'Filtering cannot drop a stored legacy value from the CSS.');
 
 $themeConfigurationHarness = new VisualizationThemeConfigurationHelperHarness();
 $themeConfigurationHarness->register();

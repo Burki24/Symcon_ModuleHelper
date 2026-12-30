@@ -1055,6 +1055,23 @@ unverändert; neue Metadatenfelder ergänzen den bisherigen Vertrag.
 
 ## VisualizationThemeConfigurationHelper
 
+`VisualizationDesignerPanel()` baut für Kachel und IPSView jeweils ein
+aufklappbares Formular aus vorhandenen Feldern. Die Reihenfolge ist **Ausgabe
+und Verbindung**, **Farben** (IPSView **Stil, Farben und Schrift**), **Schrift**,
+**Darstellung und Inhalt**, **Kartenmarker**, modulspezifische Abschnitte und
+**Farbzuordnung**. Leere Gruppen entfallen. Der Aufrufer liefert den übersetzten
+Titel, die Stilauswahl, eine Farbkarte als Panel und bei Bedarf die weiteren
+Feldlisten. Die Gruppennamen beginnen mit `TileDesigner` oder `IPSViewDesigner`
+und enden unabhängig von der Sprache mit `Output`, `Colors` bzw. `Style`,
+`Typography`, `Layout`, `Markers` oder `Guide`. Zusätzliche Panels behalten
+ihre eigenen Namen. Das Formular speichert keine Werte.
+
+Mit `protected function VisualizationThemeFormColorRoles(): array` wählt ein
+Modul die sichtbaren Rollen, etwa `['Text', 'Background', 'Warning']`.
+Der Helper behält die zentrale Reihenfolge bei und zeigt zwei Farben pro Zeile.
+Ohne diese Methode erscheinen weiterhin alle neun Rollen in Dreierreihen.
+Registrierung, gespeicherte Werte und CSS bleiben in beiden Fällen vollständig.
+
 `src/VisualizationThemeConfigurationHelper.php` ergänzt den nativen HTML-SDK-Stil optional um eine in allen Modulen identische Bearbeitungsmaske. Standardmäßig bleiben Symcons dynamische Inhalts-, Kachel- und Akzentfarben einschließlich Light-/Dark-Umschaltung aktiv. Die Option **Eigene Kachelfarben verwenden** wertet die semantischen Rollen für Text, Überschriften, Unterüberschriften, Hintergrund, Akzent sowie Information, Erfolg, Warnung und Gefahr einzeln aus. Nur Werte, die von ihrem jeweiligen Helper-Standard abweichen, werden als feste CSS-Overrides ausgegeben; alle unveränderten Rollen folgen weiterhin dem nativen Symcon-Schema. Das Zurücksetzen einer Farbe auf ihren Standard entfernt damit automatisch auch deren Override.
 
 Der Helper besitzt seine deutschen und englischen Formulartexte selbst. Consumer müssen daher weder Beschriftungen duplizieren noch eigene `locale.json`-Einträge für diese Maske pflegen.
@@ -1402,6 +1419,19 @@ vollständige native IPSView-Farbkonfiguration. Der Helper übernimmt bewusst
 dieselben Basis-Properties und dieselben zentralen Methoden wie
 `IPSViewStyleHelper`; bestehende Consumer-Konfigurationen müssen deshalb beim
 Umstieg **nicht umbenannt oder neu initialisiert** werden.
+
+Die optionale Methode `protected function IPSViewStyleFormColorRoles(): array`
+filtert die sichtbaren semantischen Farben im eigenen und im schreibgeschützten
+Stil. Sie liefert die Rollennamen aus `IPSVIEW_STYLE_COLOR_PROPERTIES`.
+Zugehörige Deckkraftfelder folgen der Auswahl. `Shadow` schließt die
+Schattendeckkraft ein, zusammen mit `PopupBackground` auch die des Popups.
+`IPSViewStageCustomStyle()` überträgt nur die angebotenen Farb- und
+Deckkraftfelder in den Formularentwurf. Ausgeblendete Werte bleiben beim
+Übernehmen erhalten. Ohne Filter bleibt der vollständige Stil verfügbar.
+
+Liefert `IPSViewStyleNativeFamilyNames()` eine leere Liste, entfallen der
+gesamte Bereich für native Farben und seine Formularaktualisierungen. Die
+registrierten Listen und bereits gespeicherte Ausnahmen bleiben erhalten.
 
 Zusätzlich registriert der Helper 15 JSON-Properties – eine pro nativer
 Farbfamilie – und ergänzt die gemeinsame Konfigurationsmaske um den eingeklappten

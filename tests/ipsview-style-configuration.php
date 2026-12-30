@@ -6,7 +6,7 @@ use Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper;
 
 require_once __DIR__ . '/../src/IPSViewStyleConfigurationHelper.php';
 
-final class IPSViewStyleConfigurationHelperHarness
+class IPSViewStyleConfigurationHelperHarness
 {
     use IPSViewStyleConfigurationHelper;
 
@@ -232,6 +232,50 @@ function findStyleConfigurationItem(array $items, string $name): ?array
     }
 
     return null;
+}
+
+$filtered = new class() extends IPSViewStyleConfigurationHelperHarness {
+    protected function IPSViewStyleFormColorRoles(): array
+    {
+        return ['ViewBackground', 'Shadow', 'Text'];
+    }
+};
+$filtered->register();
+$filtered->setNativeFamilyNames([]);
+$filtered->setProperty('IPSViewStyleCriticalColor', 0x123456);
+$filtered->setProperty('IPSViewStylePopupShadowOpacity', 29);
+$filtered->setProperty('IPSViewStyleNativeBaseColors', '[{"Key":"ColorView","Color":66051}]');
+foreach ([$filtered::IPSVIEW_STYLE_SOURCE_CUSTOM, $filtered::IPSVIEW_STYLE_SOURCE_DARK] as $source) {
+    $filtered->setProperty('IPSViewStyleSource', $source);
+    $items = $filtered->formItems();
+    foreach (['IPSViewStyleViewBackgroundColor', 'IPSViewStyleViewBackgroundOpacity', 'IPSViewStyleShadowOpacity', 'IPSViewStyleTextColor'] as $name) {
+        if (findStyleConfigurationItem($items, $name) === null) {
+            throw new RuntimeException('Missing filtered style control ' . $name);
+        }
+    }
+    foreach (['IPSViewStyleNativeColorsPanel', 'IPSViewStyleCriticalColor', 'IPSViewStylePopupShadowOpacity', 'IPSViewStyleLineOpacity'] as $name) {
+        if (findStyleConfigurationItem($items, $name) !== null) {
+            throw new RuntimeException('Unexpected filtered style control ' . $name);
+        }
+    }
+}
+$before = $filtered->properties();
+$filtered->IPSViewStageCustomStyle();
+$updates = $filtered->formUpdates();
+if (!isset($updates['IPSViewStyleTextColor']['value'], $updates['IPSViewStyleShadowOpacity']['value'])
+    || array_intersect(['IPSViewStyleCriticalColor', 'IPSViewStylePopupShadowOpacity', 'IPSViewStyleNativeActiveFields', 'IPSViewStyleNativeCustomFields'], array_keys($updates)) !== []) {
+    throw new RuntimeException('Copy must stage only fields offered by the HTML designer.');
+}
+$filtered->discardForm();
+if ($before !== $filtered->properties()) {
+    throw new RuntimeException('Discarding a staged preset must restore all values.');
+}
+$filtered->IPSViewStageCustomStyle();
+$filtered->applyForm();
+foreach (['IPSViewStyleCriticalColor', 'IPSViewStylePopupShadowOpacity', 'IPSViewStyleNativeBaseColors'] as $name) {
+    if ($filtered->properties()[$name] !== $before[$name]) {
+        throw new RuntimeException('Applying a preset changed a hidden value ' . $name);
+    }
 }
 
 $harness = new IPSViewStyleConfigurationHelperHarness();
