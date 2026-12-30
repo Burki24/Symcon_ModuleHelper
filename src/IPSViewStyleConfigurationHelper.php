@@ -97,7 +97,7 @@ trait IPSViewStyleConfigurationHelper
     ];
 
     /**
-     * Stages the base style and shows the editable native override fields.
+     * Stages the visible style fields and reveals native overrides only when offered.
      * @return void
      */
     public function IPSViewStageCustomStyle(): void

@@ -93,6 +93,44 @@ assertSameValue([2, 1], array_map(static fn ($row) => count($row['items']), $row
 assertSameValue(['VisualizationThemeTextColor', 'VisualizationThemeBackgroundColor', 'VisualizationThemeWarningColor'], array_column(array_merge(...array_column($rows, 'items')), 'name'), 'Only selected roles appear, in the shared order.');
 assertTrueValue(str_contains($tileDesigner->css(), '--symc-heading: #654321'), 'Filtering cannot drop a stored legacy value from the CSS.');
 
+$mapped = new class() extends VisualizationThemeConfigurationHelperHarness {
+    protected const TILE_DESIGNER_AREAS = [
+        'Text'   => [44, 80, 'Title'],
+        'Accent' => [95, 210, 'Button']
+    ];
+
+    public function Translate(string $text): string
+    {
+        return $text;
+    }
+
+    public function expand(array &$form): void
+    {
+        $this->InsertVisualizationDesigners(
+            $form,
+            fn (bool $ipsView, array $style): array => $this->VisualizationDesignerColorGuide(
+                $ipsView,
+                $style,
+                'A & B',
+                '<rect width="100" height="100" fill="#ddd"/>',
+                static::TILE_DESIGNER_AREAS
+            )
+        );
+    }
+};
+$mapped->register();
+$items = [['type' => 'ExpansionPanel', 'items' => [[
+    'type'  => 'ExpansionPanel', 'name' => 'TileSettings', 'caption' => 'Tile designer',
+    'items' => [['type' => 'ColumnLayout', 'name' => 'DesignerLayout', 'items' => [['name' => 'ExistingControl', 'type' => 'CheckBox']]]]
+]]]];
+$mapped->expand($items);
+$sections = $items[0]['items'][0]['items'];
+assertSameValue(['TileDesignerColors', 'TileDesignerLayout', 'TileDesignerGuide'], array_column($sections, 'name'), 'Nested designers must retain static layout controls.');
+assertSameValue('ExistingControl', $sections[1]['items'][0]['name'], 'Existing properties keep their names.');
+assertSameValue(2, substr_count(json_encode($sections, JSON_THROW_ON_ERROR), '"type":"SelectColor"'), 'The illustrated areas restrict the selectors.');
+$svg = base64_decode(explode(',', $sections[2]['items'][1]['image'], 2)[1], true);
+assertTrueValue(str_contains($svg, 'A &amp; B') && str_contains($svg, '2 · Akzent'), 'Guides escape their title and use the exact localized field labels.');
+
 $themeConfigurationHarness = new VisualizationThemeConfigurationHelperHarness();
 $themeConfigurationHarness->register();
 

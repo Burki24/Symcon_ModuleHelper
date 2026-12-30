@@ -319,7 +319,8 @@
       "sha256": "17caa77f8446651e11852ef0719525122ea2bd92a4d7d36d319039d6ee2cab14",
       "dependencies": [
         "HelperTranslationHelper",
-        "VisualizationThemeHelper"
+        "VisualizationThemeHelper",
+        "SVGPreviewHelper"
       ],
       "assets": [
         {

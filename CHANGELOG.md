@@ -2,6 +2,8 @@
 
 ## Neu
 
+- Der Formularhelper verbindet Farbrollen, übersetzte Feldnamen und nummerierte Beispielgrafiken. Blue Iris ist für die Helper-Verteilung auf `dev` eingetragen.
+
 - Kachel- und IPSView-Designer können dieselbe Abschnittsfolge verwenden.
   Module wählen ihre sichtbaren Farbrollen. Beim Kopieren eines Stils
   bleiben ausgeblendete Farbwerte erhalten.
