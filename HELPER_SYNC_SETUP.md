@@ -16,7 +16,7 @@ Empfohlene Einstellungen:
 
 Danach einen Private Key erzeugen und die App für diese Repositories installieren:
 
-- `Symcon_ModuleHelper` (für automatisch erzeugte Übersetzungs-PRs)
+- `Symcon_ModuleHelper` (für Übersetzungs-PRs und den geschützten Fast-Forward von `dev`)
 - `LMNB`
 - `OpenCalendar`
 - `OpenHomeAlarm`
@@ -146,7 +146,12 @@ betroffene Helper-Versionen und SHA-256-Prüfsummen. Erst der anschließend
 erzeugte Commit `CHORE: Update helper metadata ...` wird mit dem
 repository-eigenen `GITHUB_TOKEN` geschrieben. Anschließend startet der
 Workflow den Consumer-Sync ausdrücklich per `workflow_dispatch`. Die
-Helper-Sync-App wird dadurch nur noch für die Consumer-Repositories benötigt.
+Helper-Sync-App benötigt für den anschließenden Abgleich in `Symcon_ModuleHelper`
+ein auf dieses Repository beschränktes Token mit `Contents: write`. Nur für den
+Fast-Forward auf `dev` verwendet dieser Workflow die App. Nach der lokalen
+Abstammungsprüfung erzwingt die GitHub-API mit `force=false` erneut einen
+Fast-Forward. Die PR- und Prüfpflicht auf `dev` erlaubt dafür eine Ausnahme für
+die App. Der Lösch- und Force-Push-Schutz gilt auch für sie.
 Automatische Helper-PRs erhalten immer einen konsistenten, bereits
 versionierten Manifeststand.
 
