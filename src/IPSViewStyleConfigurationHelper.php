@@ -107,6 +107,9 @@ trait IPSViewStyleConfigurationHelper
         }
 
         $this->IPSViewBaseStageCustomStyle();
+        if ($this->IPSViewStyleConfigurationFormFamilies() === []) {
+            return;
+        }
         $this->UpdateFormField('IPSViewStyleNativeActiveFields', 'visible', false);
         $this->UpdateFormField('IPSViewStyleNativeCustomFields', 'visible', true);
     }
@@ -138,6 +141,9 @@ trait IPSViewStyleConfigurationHelper
     protected function IPSViewStyleFormItems(string $colorWidth = '240px'): array
     {
         $items = $this->IPSViewBaseStyleFormItems($colorWidth);
+        if ($this->IPSViewStyleConfigurationFormFamilies() === []) {
+            return $items;
+        }
         $style = $this->IPSViewResolvedStyle();
         $editable = $this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM;
         $familyItems = $editable ? $this->IPSViewStyleNativeFormFields($style, true) : [

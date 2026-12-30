@@ -1,5 +1,12 @@
 # Symcon ModuleHelper & IPSView – Project Status
 
+## Shared tile and IPSView designers
+
+OpenWoIst and the iCloud map, photos and presence widgets use the same section
+order with module-specific controls and guides. Optional filters limit visible
+colors and staged preset copies. Existing native overrides and hidden values
+stay registered. Deployment requires the regular helper bundle distribution.
+
 ## Copying IPSView styles in the configuration form
 
 The copy action stages editable style values through `UpdateFormField`.
