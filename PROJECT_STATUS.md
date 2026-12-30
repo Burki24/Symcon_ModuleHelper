@@ -1,5 +1,9 @@
 # Symcon ModuleHelper & IPSView – Project Status
 
+## Optional Visu Core status colors
+
+The VisuToolkitHelper connects independent tile and custom IPSView selections to validated schema 1 roles. The integration leaves stored colors, native overrides, presets and protected media intact. The helper is an explicit subscription for status-bearing consumers. It adds no dependency to IPSView Assistant.
+
 ## Designer rollout for dashboards and simple views
 
 The shared panel builder now accepts static form sections and numbered,

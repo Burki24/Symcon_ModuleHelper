@@ -1053,6 +1053,17 @@ gelten konservativ als sichtbar; IPSView liest keine Objektflags und reserviert
 keine nativen Bedienelemente. Bestehende Consumer ohne Markierung bleiben
 unverändert; neue Metadatenfelder ergänzen den bisherigen Vertrag.
 
+## VisuToolkitHelper
+
+Der optionale Helper verbindet eine bestehende Kachel und auf Wunsch ihren eigenen IPSView-Stil mit der **Visu Zentrale** von Wilkware. Voraussetzungen für die Anbindung sind eine aktive Visu-Core-Instanz und `WWXVT_GetColors` (Visu Toolkit ab 1.3). Symcon 9.0 und Installationen ohne Toolkit behalten ihre bisherige Darstellung. Die Installation des Toolkits ist keine Voraussetzung für die Module.
+
+1. Abonniere `VisuToolkitHelper` im Consumer und verwende den Trait. Definiere `VISU_TOOLKIT_ROLES` sowie bei eigener IPSView-Ausgabe `VISU_TOOLKIT_IPSVIEW_ROLES` als Listen der tatsächlich verwendeten Rollen. Die erlaubten Schlüssel sind `info` (Information), `ok` (Erfolg), `warning` (Warnung) und `error` (Gefahr).
+2. `RegisterVisuToolkitProperties()` registriert beim Erstellen die Integer-Felder `VisuToolkitInstance` und optional `IPSViewVisuToolkitInstance` mit Standardwert 0. `VisuToolkitForm($form)` ergänzt die vorhandenen Designer. Für ältere Formulare gibt es `VisuToolkitFormItems($ipsView, $style)`. Die Farbkarte zeigt die übernommenen Werte, ihre Herkunft und lokale Abweichungen. Die Auswahl ist pro Ausgabe unabhängig und lässt sich entfernen.
+3. Rufe `ApplyVisuToolkit()` nach der bestehenden Initialisierung und `HandleVisuToolkitMessage($SenderID, $Message)` vor der Filterung in MessageSink auf. Bei Rückgabe von `true` ist die Meldung verarbeitet. Der Kernelstart bleibt für das Modul verfügbar. Berücksichtige `VisuToolkitReferences()` beim Abgleich eigener Referenzen. Die Anbindung reagiert auf Änderungen, Statuswechsel und Entfernen der gewählten Zentrale. Sie verwendet einen Instanzpuffer ohne zyklische Abfragen und ohne Änderung der Parent-Verbindung.
+4. Übergebe die fertige Kachel an `VisuToolkitTileHTML($html)`. Die eigene CSS-Schicht kann per HTML-SDK ausgetauscht und vollständig geleert werden. Verwende für statische HTML-Ausgaben `VisuToolkitStatusCSS()` und für den eigenen IPSView-Stil `VisuToolkitIPSViewStyle($style)` vor der Ableitung weiterer Farben. `VisuToolkitStatusCSS(true)` liefert die Kontrastwerte für IPSView. Ein optionaler Modul-Callback `RefreshVisuToolkitPages(bool $tile, bool $ipsView)` aktualisiert nur betroffene zusätzliche Ausgaben.
+
+`VisuToolkitDecode($json)` akzeptiert Schema 1 und prüft jede Rolle auf `#RRGGBB`. Eigene Farbabweichungen haben Vorrang. Unbrauchbare oder fehlende Werte fallen einzeln auf die bisherige Gestaltung zurück. Auf gefüllten Flächen bieten `--symc-on-info`, `--symc-on-success`, `--symc-on-warning` und `--symc-on-danger` eine Textfarbe nach OKLCH-Schwelle (0,50 bis 0,90, Standard 0,72) mit mindestens 4,5 zu 1 Kontrast. Die verknüpfte Zentrale, eigene Farben, Medien und Stilvorlagen werden niemals beschrieben. Es werden weder Skriptkacheln noch Beobachtungslisten angelegt.
+
 ## VisualizationThemeConfigurationHelper
 
 `VisualizationDesignerPanel()` baut für Kachel und IPSView jeweils ein

@@ -11,7 +11,7 @@ function multipleLibraryHelpers(): array
         'ConfigurationFormHelper', 'DataFlowHelper', 'DebugHelper', 'HelperTranslationHelper',
         'GeofenceHelper', 'MapVisualizationHelper', 'PersistentJsonCacheHelper', 'ReverseGeocodingHelper',
         'ResponsiveVisualizationHelper', 'VariablePresentationNormalizationHelper',
-        'VisualizationAssetHelper', 'VisualizationThemeHelper'
+        'VisualizationAssetHelper', 'VisualizationThemeHelper', 'VisuToolkitHelper'
     ];
 }
 
