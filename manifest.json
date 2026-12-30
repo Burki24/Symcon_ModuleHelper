@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "repository": "Burki24/Symcon_ModuleHelper",
-  "repository_version": "3.30.15",
+  "repository_version": "3.30.16",
   "helpers": {
     "ChunkedJsonTransferHelper": {
       "file": "src/ChunkedJsonTransferHelper.php",
@@ -201,8 +201,8 @@
     },
     "IPSViewStyleConfigurationHelper": {
       "file": "src/IPSViewStyleConfigurationHelper.php",
-      "version": "1.1.3",
-      "sha256": "82589e20672d89c6bb650eb98027ac81c32fa66c87c438823de5e930db1511d4",
+      "version": "1.1.4",
+      "sha256": "a670ac8046482721068af1af3ea56b31f4ec36848b7825feaa818469cfc5b1b4",
       "dependencies": [
         "IPSViewControlThemeHelper",
         "IPSViewStyleHelper"
@@ -217,8 +217,8 @@
     },
     "IPSViewStyleHelper": {
       "file": "src/IPSViewStyleHelper.php",
-      "version": "1.6.12",
-      "sha256": "8ed3d0674b102d157c6bb64373f84ec98d45c524c9fee1309195314a8b14bbaa",
+      "version": "1.6.13",
+      "sha256": "6b4d0e8977be1a74449e651543092e9a2175643c632fc15b16b49e4d99b2642c",
       "dependencies": [
         "HelperTranslationHelper",
         "IPSViewFontCatalogHelper",
@@ -315,8 +315,8 @@
     },
     "VisualizationThemeConfigurationHelper": {
       "file": "src/VisualizationThemeConfigurationHelper.php",
-      "version": "1.0.3",
-      "sha256": "17caa77f8446651e11852ef0719525122ea2bd92a4d7d36d319039d6ee2cab14",
+      "version": "1.0.4",
+      "sha256": "af5beb5be9be1e7f055751c06e890eca3896627659ba772478b4a626c08bcd93",
       "dependencies": [
         "HelperTranslationHelper",
         "VisualizationThemeHelper",
@@ -449,6 +449,6 @@
       "sha256": "026449d04c60e1623c2f66dd7df38334f1168196b534b96a411e9285a81f1a94"
     }
   },
-  "repository_build": 138010852,
-  "repository_date": 1798619285
+  "repository_build": 43002350,
+  "repository_date": 1798625867
 }

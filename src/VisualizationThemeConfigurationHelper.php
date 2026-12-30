@@ -19,7 +19,7 @@ if (!class_exists(SVGPreviewHelper::class, false)) {
  * the properties and insert the form items only when their tile should expose
  * the shared customization UI.
  *
- * @version 1.0.3
+ * @version 1.0.4
  */
 trait VisualizationThemeConfigurationHelper
 {
