@@ -34,7 +34,12 @@ function WWXVT_GetColors(int $id): string
     return $GLOBALS['json'][$id] ?? throw new RuntimeException('Offline');
 }
 
-final class ToolkitProbe
+function IPS_GetName(int $id): string
+{
+    return 'Core ' . $id;
+}
+
+class ToolkitProbe
 {
     use VisuToolkitHelper {
         RegisterVisuToolkitProperties as public register;
@@ -140,6 +145,16 @@ final class ToolkitProbe
     }
 }
 
+final class AutomaticToolkitProbe extends ToolkitProbe
+{
+    protected const VISU_TOOLKIT_BINDINGS = [
+        'warning' => ['VisualizationThemeWarningColor', 'IPSViewStyleWarningColor'],
+        'event'   => [],
+        'neutral' => [],
+        'blue'    => ['TileDeviceColor', 'IPSViewDeviceColor']
+    ];
+}
+
 $cores = $calls = $json = [];
 $probe = new ToolkitProbe();
 $probe->register();
@@ -210,4 +225,47 @@ assertSameValue([1], $probe->messages[7], 'Keep unrelated messages');
 $probe->properties['VisuToolkitInstance'] = $probe->properties['IPSViewVisuToolkitInstance'] = 0;
 $probe->apply();
 assertSameValue([], $probe->messages[0], 'Only owned kernel subscription is released');
+$allRoles = ['info', 'ok', 'warning', 'error', 'event', 'task', 'neutral', 'all'];
+$allColors = ['green', 'blue', 'yellow', 'orange', 'red', 'violet', 'gray', 'brown'];
+$full = ToolkitProbe::decode(json_encode([
+    'version' => 1,
+    'roles'   => array_fill_keys([...$allRoles, 'blue', 'unknown'], '#abcdef'),
+    'palette' => array_fill_keys([...$allColors, 'warning', 'malicious'], '#123456')
+], JSON_THROW_ON_ERROR));
+assertSameValue($allRoles, array_keys($full['roles']), 'Keep all eight role names in their own namespace');
+assertSameValue($allColors, array_keys($full['palette']), 'Keep only the eight palette colors');
+$automatic = new AutomaticToolkitProbe();
+$automatic->register();
+$cores = [11 => $cores[11]];
+$json[11] = '{"version":1,"roles":{"warning":"#C0FFEE","event":"#AB00FF","task":"#000000"},"palette":{"blue":"#001122","orange":"#FFFFFF"}}';
+$picker = $automatic->form($form)['elements'][0]['items'][0];
+assertSameValue([-1, 11], array_column($picker['options'], 'value'), 'One click selects the only core without changing its ID');
+$automatic->local = ['--symc-warning' => '#000000'];
+$automatic->properties['VisuToolkitColorSource'] = 11;
+$automatic->properties['IPSViewVisuToolkitInstance'] = 11;
+$automatic->apply();
+$rules = end($automatic->payloads)['colors'];
+assertSameValue(['--visu-toolkit-warning' => '#C0FFEE', '--visu-toolkit-event' => '#AB00FF', '--visu-toolkit-blue' => '#001122'], $rules, 'Only bound values are published');
+assertSameValue('#C0FFEE', $automatic->custom([])['Warning'], 'Independent legacy IPSView assignment');
+$automatic->properties['IPSViewStyleWarningColor'] = 0;
+assertSameValue([], $automatic->custom([]), 'Legacy local values still win');
+$automatic->properties['IPSViewVisuToolkitColorSource'] = 11;
+$automatic->apply();
+assertSameValue('#C0FFEE', $automatic->custom(['Warning' => '#000000'])['Warning'], 'The new mode temporarily overrides the local color');
+$automatic->source = 1;
+assertSameValue([], $automatic->custom([]), 'Protected profiles stay protected');
+$automatic->source = 0;
+$cores[12] = $cores[11];
+assertSameValue([0, 11, 12], array_column($automatic->form($form)['elements'][0]['items'][0]['options'], 'value'), 'Multiple sources never auto-switch');
+$json[11] = '{"version":1,"roles":{"warning":"#C0FFEE","event":"#AB00FF"},"palette":{"blue":"#102030"}}';
+$automatic->notify(11, IM_CHANGESETTINGS);
+assertSameValue('#102030', end($automatic->payloads)['colors']['--visu-toolkit-blue'], 'Palette-only updates reach the browser');
+$json[11] = '{"version":1,"roles":{"warning":"#C0FFEE"},"palette":{"blue":"#ABCDEF;bad"}}';
+$automatic->notify(11, IM_CHANGESETTINGS);
+assertSameValue(['--visu-toolkit-warning' => '#C0FFEE'], end($automatic->payloads)['colors'], 'Remove missing and malformed entries independently');
+$automatic->properties['VisuToolkitColorSource'] = $automatic->properties['IPSViewVisuToolkitColorSource'] = 0;
+$automatic->apply();
+assertSameValue([], end($automatic->payloads)['colors'], 'Disabling restores the underlying tile colors');
+assertSameValue([7], $automatic->refs, 'Disabling overrides the stored legacy selection and releases the core');
+assertSameValue(0, $automatic->properties['IPSViewStyleWarningColor'], 'Never rewrite stored colors');
 echo "Visu Toolkit checks passed.\n";

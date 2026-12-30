@@ -1057,12 +1057,34 @@ unverändert; neue Metadatenfelder ergänzen den bisherigen Vertrag.
 
 Der optionale Helper verbindet eine bestehende Kachel und auf Wunsch ihren eigenen IPSView-Stil mit der **Visu Zentrale** von Wilkware. Voraussetzungen für die Anbindung sind eine aktive Visu-Core-Instanz und `WWXVT_GetColors` (Visu Toolkit ab 1.3). Symcon 9.0 und Installationen ohne Toolkit behalten ihre bisherige Darstellung. Die Installation des Toolkits ist keine Voraussetzung für die Module.
 
-1. Abonniere `VisuToolkitHelper` im Consumer und verwende den Trait. Definiere `VISU_TOOLKIT_ROLES` sowie bei eigener IPSView-Ausgabe `VISU_TOOLKIT_IPSVIEW_ROLES` als Listen der tatsächlich verwendeten Rollen. Die erlaubten Schlüssel sind `info` (Information), `ok` (Erfolg), `warning` (Warnung) und `error` (Gefahr).
+1. Abonniere `VisuToolkitHelper` im Consumer und verwende den Trait. Definiere `VISU_TOOLKIT_ROLES` sowie bei eigener IPSView-Ausgabe `VISU_TOOLKIT_IPSVIEW_ROLES` als Listen der tatsächlich verwendeten Rollen. Die erlaubten Schlüssel sind `info` (Information), `ok` (Erfolg), `warning` (Warnung) und `error` (Fehler).
 2. `RegisterVisuToolkitProperties()` registriert beim Erstellen die Integer-Felder `VisuToolkitInstance` und optional `IPSViewVisuToolkitInstance` mit Standardwert 0. `VisuToolkitForm($form)` ergänzt die vorhandenen Designer. Für ältere Formulare gibt es `VisuToolkitFormItems($ipsView, $style)`. Die Farbkarte zeigt die übernommenen Werte, ihre Herkunft und lokale Abweichungen. Die Auswahl ist pro Ausgabe unabhängig und lässt sich entfernen.
 3. Rufe `ApplyVisuToolkit()` nach der bestehenden Initialisierung und `HandleVisuToolkitMessage($SenderID, $Message)` vor der Filterung in MessageSink auf. Bei Rückgabe von `true` ist die Meldung verarbeitet. Der Kernelstart bleibt für das Modul verfügbar. Berücksichtige `VisuToolkitReferences()` beim Abgleich eigener Referenzen. Die Anbindung reagiert auf Änderungen, Statuswechsel und Entfernen der gewählten Zentrale. Sie verwendet einen Instanzpuffer ohne zyklische Abfragen und ohne Änderung der Parent-Verbindung.
 4. Übergebe die fertige Kachel an `VisuToolkitTileHTML($html)`. Die eigene CSS-Schicht kann per HTML-SDK ausgetauscht und vollständig geleert werden. Verwende für statische HTML-Ausgaben `VisuToolkitStatusCSS()` und für den eigenen IPSView-Stil `VisuToolkitIPSViewStyle($style)` vor der Ableitung weiterer Farben. `VisuToolkitStatusCSS(true)` liefert die Kontrastwerte für IPSView. Ein optionaler Modul-Callback `RefreshVisuToolkitPages(bool $tile, bool $ipsView)` aktualisiert nur betroffene zusätzliche Ausgaben.
 
-`VisuToolkitDecode($json)` akzeptiert Schema 1 und prüft jede Rolle auf `#RRGGBB`. Eigene Farbabweichungen haben Vorrang. Unbrauchbare oder fehlende Werte fallen einzeln auf die bisherige Gestaltung zurück. Auf gefüllten Flächen bieten `--symc-on-info`, `--symc-on-success`, `--symc-on-warning` und `--symc-on-danger` eine Textfarbe nach OKLCH-Schwelle (0,50 bis 0,90, Standard 0,72) mit mindestens 4,5 zu 1 Kontrast. Die verknüpfte Zentrale, eigene Farben, Medien und Stilvorlagen werden niemals beschrieben. Es werden weder Skriptkacheln noch Beobachtungslisten angelegt.
+`VisuToolkitDecode($json)` akzeptiert Schema 1 und prüft jede Rolle auf `#RRGGBB`. Bei der bisherigen Statusauswahl haben eigene Farbabweichungen Vorrang. Unbrauchbare oder fehlende Werte fallen einzeln auf die bisherige Gestaltung zurück. Auf gefüllten Flächen bieten `--symc-on-info`, `--symc-on-success`, `--symc-on-warning` und `--symc-on-danger` eine Textfarbe nach OKLCH-Schwelle (0,50 bis 0,90, Standard 0,72) mit mindestens 4,5 zu 1 Kontrast. Die verknüpfte Zentrale, eigene Farben, Medien und Stilvorlagen werden niemals beschrieben. Es werden weder Skriptkacheln noch Beobachtungslisten angelegt.
+
+### Automatische Farbübernahme
+
+Module wie OpenWoIst aktivieren die gemeinsame Auswahl **Farben aus Visu Toolkit** mit `VISU_TOOLKIT_BINDINGS`. Ohne diese Konstante bleibt das bisherige Formular erhalten. Die Auswahl gilt je Ausgabe. Bei einer Zentrale genügt **Farben übernehmen**, bei mehreren wählt der Anwender die gewünschte Instanz. Der Helper speichert die konkrete ID und wechselt bei Ausfall nicht selbständig zu einer anderen Zentrale.
+
+Die neuen Integer-Felder `VisuToolkitColorSource` und optional `IPSViewVisuToolkitColorSource` haben drei Betriebsarten.
+
+- `-1` ist der Standard. Bestehende Instanzzuweisungen gelten weiterhin nur für Statusfarben. Ohne bisherige Auswahl ist die Anbindung aus.
+- `0` schaltet die Übernahme aus, auch bei einer gespeicherten alten Zuordnung.
+- Eine positive ID aktiviert alle im Modul verwendeten und gültigen Farben dieser Zentrale. Nur zugehörige Farbfelder sind nach dem Speichern gesperrt. Die ursprünglichen Werte bleiben gespeichert. Bei fehlenden oder ungültigen Werten greift je Feld wieder die lokale Gestaltung. IPSView verwendet die Farben ausschließlich im eigenen Stil.
+
+Der Helper verarbeitet die Originalschlüssel `info`, `ok`, `warning`, `error`, `event`, `task`, `neutral` und `all` aus `roles` sowie `green`, `blue`, `yellow`, `orange`, `red`, `violet`, `gray` und `brown` aus `palette`. `VisuToolkitColorLabel($key)` übersetzt die Namen für die Anzeige. Eine Bindung benennt die vorhandenen Farbfelder für Kachel und IPSView in dieser Reihenfolge. Ein leeres Array genügt für reine CSS-Farben.
+
+```php
+protected const VISU_TOOLKIT_BINDINGS = [
+    'warning' => ['VisualizationThemeWarningColor', 'IPSViewStyleWarningColor'],
+    'blue'    => ['TileDeviceColor', 'IPSViewDeviceColor'],
+    'info'    => []
+];
+```
+
+`VisuToolkitColors($ipsView)` liefert die wirksamen automatischen Farben unter ihren Originalschlüsseln. Verwende im CSS beispielsweise `var(--visu-toolkit-blue, var(--device-local))`. Die Kachel aktualisiert diese Variablen über `VisuToolkitTileHTML()` und meldet Änderungen per Browser-Ereignis `visu-toolkit-colors`. Für IPSView ergänze `VisuToolkitStatusCSS(true)` in der geschützten Ausgabe. Bindungen an vorhandene `IPSViewStyle…Color`-Felder fließen bereits vor der Ableitung weiterer Stilfarben ein.
 
 ## VisualizationThemeConfigurationHelper
 
