@@ -2,7 +2,9 @@
 
 ## Optional Visu Toolkit design
 
-The shared tile and IPSView helpers now render an explicitly selected Visu Core design. Tiles replace a separate CSS layer on updates. The custom IPSView style preserves surface opacity and resolves design colors before deriving contrast and gradients. Native chart defaults respect individual overrides. Title settings remain indices for consumers. Existing selectors and consumer modules remain unchanged in this phase.
+The shared tile and IPSView helpers render an explicitly selected Visu Core design. Tiles replace a separate CSS layer on updates. The custom IPSView style preserves surface opacity and resolves design colors before deriving contrast and gradients. Native chart defaults respect individual overrides. Title settings remain indices for consumers.
+
+Consumers can opt into the shared design selector per output through `VISU_TOOLKIT_DESIGN_OUTPUTS`. One selection saves the concrete core ID and the design flag together. The form shows applied values and locks only the fields supplied by the active source. Existing consumers keep their previous selectors until they opt in.
 
 ## Automatic Visu Toolkit colors
 

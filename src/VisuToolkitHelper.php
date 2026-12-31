@@ -60,7 +60,18 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             'enabled'    => 'Use Visu Toolkit colors',
             'legacy'     => 'Previous setting (status colors only)',
             'missing'    => 'Unavailable',
-            'auto_hint'  => 'After saving, Visu Toolkit supplies the colors listed below. Other colors and individual markers keep their settings. Switching off restores your colors.'
+            'auto_hint'  => 'After saving, Visu Toolkit supplies the colors listed below. Other colors and individual markers keep their settings. Switching off restores your colors.',
+            'mode'       => 'Design source',
+            'own'        => 'Use local design',
+            'use_colors' => 'Use colors from Visu Toolkit',
+            'use_design' => 'Use full design from Visu Toolkit',
+            'mode_hint'  => 'Save to apply the selection. Local settings are retained.',
+            'old_core'   => 'This Visu Core only provides colors. Full designs require Visu Toolkit 1.5 or later.',
+            'no_design'  => 'No custom design is available. Link a tile visualization with a custom design in Visu Core. Available toolkit colors still apply.',
+            'partial'    => 'The design is incomplete. Missing settings keep their previous values.',
+            'palette'    => 'Colors from Visu Toolkit after saving',
+            'fields'     => 'Design values after saving',
+            'received'   => 'Design parameters received'
         ];
         private const VISU_TOOLKIT_KEYS = ['info', 'ok', 'warning', 'error', 'event', 'task', 'neutral', 'all'];
         private const VISU_TOOLKIT_PALETTE = ['green', 'blue', 'yellow', 'orange', 'red', 'violet', 'gray', 'brown'];
@@ -76,6 +87,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
         /**
          * Register independent selectors. A color source of -1 preserves the original
          * instance selection, 0 disables it and a positive ID enables automatic colors.
+         * VISU_TOOLKIT_DESIGN_OUTPUTS opts individual outputs into the additional design flag.
          */
         protected function RegisterVisuToolkitProperties(): void
         {
@@ -83,8 +95,14 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
                 // -1 preserves the original status-only assignment without migrating stored IDs.
                 $this->RegisterPropertyInteger('VisuToolkitColorSource', -1);
+                if ($this->VisuToolkitDesignPicker(false)) {
+                    $this->RegisterPropertyBoolean('VisuToolkitUseDesign', false);
+                }
                 if (defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES')) {
                     $this->RegisterPropertyInteger('IPSViewVisuToolkitColorSource', -1);
+                    if ($this->VisuToolkitDesignPicker(true)) {
+                        $this->RegisterPropertyBoolean('IPSViewVisuToolkitUseDesign', false);
+                    }
                 }
             }
             if (defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES')) {
@@ -123,10 +141,11 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             return !$roles && !$palette && empty($result['design']) ? [] : $result;
         }
 
-        /** Override per output to opt into design tracking alongside an automatic color source. */
+        /** Use the shared designer selection unless the module supplies its own per-output hook. */
         protected function VisuToolkitDesignEnabled(bool $ipsView): bool
         {
-            return false;
+            return $this->VisuToolkitDesignPicker($ipsView)
+                && $this->ReadPropertyBoolean(($ipsView ? 'IPSView' : '') . 'VisuToolkitUseDesign');
         }
 
         /**
@@ -190,6 +209,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
                 $locks = [];
                 foreach (array_keys($selection) as $index) {
+                    $locks += $this->VisuToolkitDesignFields((bool) $index);
                     foreach ($this->VisuToolkitColors((bool) $index) as $key => $color) {
                         $property = static::VISU_TOOLKIT_BINDINGS[$key][$index] ?? '';
                         if ($property !== '') {
@@ -291,7 +311,7 @@ JS;
                 }
             }
             if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
-                $items = $this->VisuToolkitSourceItems($ipsView);
+                $items = $this->VisuToolkitSourceItems($ipsView, $style);
                 if ($this->VisuToolkitSource($ipsView) >= 0 || !$id) {
                     return $items;
                 }
@@ -381,7 +401,7 @@ JS;
             return $colors;
         }
 
-        private function VisuToolkitSwatches(array $labels): array
+        private function VisuToolkitSwatches(array $labels, string $caption = 'applied', array $details = []): array
         {
             $rows = [];
             $swatches = '';
@@ -394,10 +414,13 @@ JS;
             }
             $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="' . $y . '" viewBox="0 0 640 ' . $y
                 . '" font-family="sans-serif" font-size="16"><rect width="100%" height="100%" fill="white"/>' . $swatches . '</svg>';
+            if ($labels) {
+                array_unshift($rows, ['type' => 'Image', 'image' => 'data:image/svg+xml;base64,' . base64_encode($svg), 'width' => '100%']);
+            }
             return [
                 'type'    => 'ExpansionPanel',
-                'caption' => $this->VisuToolkitText('applied'),
-                'items'   => [['type' => 'Image', 'image' => 'data:image/svg+xml;base64,' . base64_encode($svg), 'width' => '100%'], ...$rows]
+                'caption' => $this->VisuToolkitText($caption),
+                'items'   => [...$details, ...$rows]
             ];
         }
 
@@ -419,13 +442,37 @@ JS;
             return $this->ReadPropertyInteger(($ipsView ? 'IPSView' : '') . 'VisuToolkitColorSource');
         }
 
+        /** The new selection is opt-in. Consumers with their own forms keep the original scalar Select. */
+        private function VisuToolkitDesignPicker(bool $ipsView): bool
+        {
+            return defined(static::class . '::VISU_TOOLKIT_DESIGN_OUTPUTS')
+                && is_array(static::VISU_TOOLKIT_DESIGN_OUTPUTS)
+                && in_array($ipsView ? 'ipsview' : 'tile', static::VISU_TOOLKIT_DESIGN_OUTPUTS, true)
+                && defined(static::class . '::VISU_TOOLKIT_BINDINGS')
+                && (!$ipsView || defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES'));
+        }
+
+        /** Read only effective properties from the same mappings as the two renderers. */
+        private function VisuToolkitDesignFields(bool $ipsView): array
+        {
+            if (!$this->VisuToolkitDesignPicker($ipsView) || ($ipsView && $this->IPSViewStyleSource() !== self::IPSVIEW_STYLE_SOURCE_CUSTOM)) {
+                return [];
+            }
+            $design = $this->VisuToolkitDesign($ipsView);
+            if ($ipsView) {
+                return $design && method_exists($this, 'IPSViewDesignPropertyValues') ? $this->IPSViewDesignPropertyValues($design) : [];
+            }
+            return $design && method_exists($this, 'VisualizationThemeDesignPropertyValues') && method_exists($this, 'VisualizationThemeDesignTokens')
+                ? $this->VisualizationThemeDesignPropertyValues($design) : [];
+        }
+
         private function VisuToolkitLockFields(array &$items, array $locks): void
         {
             if (!$locks) {
                 return;
             }
             foreach ($items as &$item) {
-                if (($item['type'] ?? '') === 'SelectColor' && isset($locks[$item['name'] ?? ''])) {
+                if (in_array($item['type'] ?? '', ['SelectColor', 'NumberSpinner'], true) && isset($locks[$item['name'] ?? ''])) {
                     $item['enabled'] = false;
                 }
                 if (isset($item['items'])) {
@@ -436,41 +483,13 @@ JS;
         }
 
         /** A single selection stores a concrete core ID, even when only one core exists. */
-        private function VisuToolkitSourceItems(bool $ipsView): array
+        private function VisuToolkitSourceItems(bool $ipsView, array $style): array
         {
             $prefix = $ipsView ? 'IPSView' : '';
             $legacy = $this->ReadPropertyInteger($prefix . 'VisuToolkitInstance');
             $source = $this->VisuToolkitSource($ipsView);
-            try {
-                $cores = $this->VisuToolkitAvailable() ? IPS_GetInstanceListByModuleID(self::VISU_TOOLKIT_MODULE) : [];
-            } catch (Throwable) {
-                $cores = [];
-            }
-            $options = [];
-            if ($legacy > 0) {
-                $options[] = ['value' => -1, 'caption' => $this->VisuToolkitText('legacy') . ' · #' . $legacy];
-            }
-            $options[] = ['value' => $legacy === 0 && $source < 0 ? -1 : 0, 'caption' => $this->VisuToolkitText('disabled')];
-            foreach ($cores as $id) {
-                $caption = $this->VisuToolkitText('enabled');
-                if (count($cores) > 1) {
-                    try {
-                        $caption = IPS_GetName($id) . ' · #' . $id;
-                    } catch (Throwable) {
-                        continue;
-                    }
-                }
-                $options[] = ['value' => $id, 'caption' => $caption];
-            }
-            if ($source > 0 && !in_array($source, $cores, true)) {
-                $options[] = ['value' => $source, 'caption' => $this->VisuToolkitText('missing') . ' · #' . $source];
-            }
-            $items = [[
-                'type'    => 'Select',
-                'name'    => $prefix . 'VisuToolkitColorSource',
-                'caption' => $this->VisuToolkitText('colors'),
-                'options' => $options
-            ]];
+            $picker = $this->VisuToolkitDesignPicker($ipsView);
+            $items = [$this->VisuToolkitSourceSelect($ipsView, $picker, $legacy, $source)];
             if ($source < 0 && $legacy > 0) {
                 return $items;
             }
@@ -479,18 +498,125 @@ JS;
                 return $items;
             }
             $colors = $this->VisuToolkitColors($ipsView);
-            if ($source > 0 && !$colors) {
+            if ($source > 0 && !$colors && (!$picker || empty($this->VisuToolkitState()['sources'][$source]))) {
                 $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('inactive')];
                 return $items;
             }
+            if ($picker) {
+                $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('mode_hint')];
+                if ($source > 0 && $this->VisuToolkitDesignEnabled($ipsView)) {
+                    if (isset($this->VisuToolkitState()['sources'][$source]['design'])) {
+                        array_push($items, ...$this->VisuToolkitDesignLegend($ipsView, $style));
+                    } else {
+                        $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('old_core')];
+                    }
+                }
+            }
             if ($colors) {
-                $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('auto_hint')];
+                if (!$picker) {
+                    $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('auto_hint')];
+                }
                 $labels = [];
                 foreach ($colors as $key => $hex) {
                     $labels[$this->VisuToolkitText($key) . ' · ' . $hex] = $hex;
                 }
-                $items[] = $this->VisuToolkitSwatches($labels);
+                $items[] = $this->VisuToolkitSwatches($labels, $picker ? 'palette' : 'applied');
             }
+            return $items;
+        }
+
+        /** Symcon multi-value Select commits the source and mode together on Apply, without a change script. */
+        private function VisuToolkitSourceSelect(bool $ipsView, bool $picker, int $legacy, int $source): array
+        {
+            $prefix = ($ipsView ? 'IPSView' : '') . 'VisuToolkit';
+            try {
+                $cores = $this->VisuToolkitAvailable() ? IPS_GetInstanceListByModuleID(self::VISU_TOOLKIT_MODULE) : [];
+            } catch (Throwable) {
+                $cores = [];
+            }
+            $option = static function (int $id, string $caption, bool $design = false) use ($picker, $prefix): array
+            {
+                $value = $picker ? [
+                    ['name' => $prefix . 'ColorSource', 'value' => $id],
+                    ['name' => $prefix . 'UseDesign', 'value' => $design]
+                ] : $id;
+                return ['value' => $value, 'caption' => $caption];
+            };
+            $options = [];
+            if ($legacy > 0) {
+                $options[] = $option(-1, $this->VisuToolkitText('legacy') . ' · #' . $legacy);
+            }
+            $options[] = $option($legacy === 0 && $source < 0 ? -1 : 0, $this->VisuToolkitText($picker ? 'own' : 'disabled'));
+            $missing = $source > 0 && !in_array($source, $cores, true);
+            foreach ($cores as $id) {
+                $name = '';
+                if (count($cores) > 1 || ($picker && $missing)) {
+                    try {
+                        $name = IPS_GetName($id) . ' · #' . $id;
+                    } catch (Throwable) {
+                        $name = '#' . $id;
+                    }
+                }
+                if (!$picker) {
+                    $options[] = $option($id, $name !== '' ? $name : $this->VisuToolkitText('enabled'));
+                    continue;
+                }
+                $suffix = $name === '' ? '' : ' · ' . $name;
+                $options[] = $option($id, $this->VisuToolkitText('use_colors') . $suffix);
+                $options[] = $option($id, $this->VisuToolkitText('use_design') . $suffix, true);
+            }
+            if ($missing) {
+                $design = $picker && $this->VisuToolkitDesignEnabled($ipsView);
+                $caption = $this->VisuToolkitText('missing') . ' · #' . $source;
+                if ($picker) {
+                    $caption = $this->VisuToolkitText($design ? 'use_design' : 'use_colors') . ' · ' . $caption;
+                }
+                $options[] = $option($source, $caption, $design);
+            }
+            $select = [
+                'type'    => 'Select',
+                'name'    => $prefix . ($picker ? 'DesignSelection' : 'ColorSource'),
+                'caption' => $this->VisuToolkitText($picker ? 'mode' : 'colors'),
+                'options' => $options
+            ];
+            if ($picker) {
+                $select['width'] = '100%';
+                $select['enabled'] = !$ipsView || $this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM;
+            }
+            return $select;
+        }
+
+        /** Show the applied values beside the original localized control captions. */
+        private function VisuToolkitDesignLegend(bool $ipsView, array $style): array
+        {
+            $design = $this->VisuToolkitDesign($ipsView);
+            if (!$design) {
+                return [['type' => 'Label', 'caption' => $this->VisuToolkitText('no_design')]];
+            }
+            $fields = $this->VisuToolkitDesignFields($ipsView);
+            $total = count(self::VISU_TOOLKIT_DESIGN_COLORS) + 3;
+            $details = [['type' => 'Label', 'caption' => $this->VisuToolkitText('received') . ' · ' . count($design) . '/' . $total]];
+            $labels = [];
+            while ($style) {
+                $item = array_pop($style);
+                $value = $fields[$item['name'] ?? ''] ?? null;
+                if (isset($item['caption']) && $value !== null) {
+                    $label = $item['caption'] . ' · ' . $value;
+                    if (is_float($value)) {
+                        $details[] = ['type' => 'Label', 'caption' => $label . ' px'];
+                    } else {
+                        $labels[$label] = $value;
+                    }
+                }
+                if (isset($item['items'])) {
+                    array_push($style, ...$item['items']);
+                }
+            }
+            $items = [];
+            if (count($design) < $total) {
+                $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('partial')];
+            }
+            $items[] = $this->VisuToolkitSwatches(array_reverse($labels, true), 'fields', $details);
             return $items;
         }
 

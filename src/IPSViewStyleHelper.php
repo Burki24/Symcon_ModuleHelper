@@ -928,6 +928,50 @@ trait IPSViewStyleHelper
     }
 
     /**
+     * List custom properties supplied by the design for the form legend, without changing their saved values.
+     *
+     * @param array<string,string|int> $design Validated Visu Core values.
+     * @return array<string,string|float> Property names mapped to colors or the radius in pixels.
+     */
+    protected function IPSViewDesignPropertyValues(array $design): array
+    {
+        $values = [];
+        foreach ($this->IPSViewDesignOverrides($design) as $field => $value) {
+            $property = $field === 'BorderRadius' ? 'IPSViewStyleBorderRadius' : self::IPSVIEW_STYLE_COLOR_PROPERTIES[$field];
+            $values[$property] = $value;
+        }
+        return $values;
+    }
+
+    /** Use the same effective field mapping for the designer and the rendered output. */
+    private function IPSViewDesignOverrides(array $design): array
+    {
+        $values = [];
+        $surfaces = [
+            'secondaryBackgroundColor' => ['ViewBackground'],
+            'defaultCardColor'         => ['PageBackground', 'LabelBackground', 'ControlBackground', 'ControlInactiveBackground', 'PopupBackground'],
+            'onDefaultCardColor'       => ['Text', 'LabelText', 'Icon', 'TextInactive'],
+            'accentColor'              => ['ControlActiveBackground', 'Accent']
+        ];
+        foreach ($surfaces as $key => $fields) {
+            if (!isset($design[$key])) {
+                continue;
+            }
+            foreach ($fields as $field) {
+                $values[$field] = $design[$key];
+            }
+        }
+        if (isset($design['accentColor'])) {
+            $values['TextActive'] = $design['onAccentColor'] ?? $this->IPSViewContrastText($this->IPSViewCSSColorToRGB($design['accentColor']));
+        }
+        if (isset($design['borderRadius'])) {
+            // Match the medium tile radius while retaining the local border width.
+            $values['BorderRadius'] = 3.0 * $design['borderRadius'];
+        }
+        return $values;
+    }
+
+    /**
      * Overlay the selected design without modifying the source used by the editable style copy.
      * Preserve opacity for every surface and keep error banners independent of the Critical role.
      *
@@ -937,32 +981,10 @@ trait IPSViewStyleHelper
      */
     private function IPSViewDesignStyle(array $base, array $design): array
     {
-        $surfaces = [
-            'secondaryBackgroundColor' => ['ViewBackground'],
-            'defaultCardColor'         => ['PageBackground', 'LabelBackground', 'ControlBackground', 'ControlInactiveBackground', 'PopupBackground'],
-            'accentColor'              => ['ControlActiveBackground']
-        ];
-        foreach ($surfaces as $key => $fields) {
-            if (!isset($design[$key])) {
-                continue;
-            }
-            foreach ($fields as $field) {
-                $alpha = $this->IPSViewCSSColorToRGB($base[$field])['alpha'];
-                $base[$field] = $this->IPSViewColorWithAlpha($design[$key], $alpha);
-            }
-        }
-        if (isset($design['onDefaultCardColor'])) {
-            foreach (['Text', 'LabelText', 'Icon', 'TextInactive'] as $field) {
-                $base[$field] = $design['onDefaultCardColor'];
-            }
-        }
-        if (isset($design['accentColor'])) {
-            $base['Accent'] = $design['accentColor'];
-            $base['TextActive'] = $design['onAccentColor'] ?? $this->IPSViewContrastText($this->IPSViewCSSColorToRGB($base['Accent']));
-        }
-        if (isset($design['borderRadius'])) {
-            // Match the medium tile radius while retaining the local border width.
-            $base['BorderRadius'] = 3.0 * $design['borderRadius'];
+        foreach ($this->IPSViewDesignOverrides($design) as $field => $value) {
+            $base[$field] = isset(self::IPSVIEW_STYLE_OPACITY_PROPERTIES[$field])
+                ? $this->IPSViewColorWithAlpha($value, $this->IPSViewCSSColorToRGB($base[$field])['alpha'])
+                : $value;
         }
 
         $resolved = $this->IPSViewFinalizeStyle($base);
