@@ -15,8 +15,6 @@ require_once __DIR__ . '/../src/IPSViewStyleConfigurationHelper.php';
 
 const IPS_KERNELSTARTED = 10001;
 const OM_UNREGISTER = 10402;
-const IM_CHANGESTATUS = 10505;
-const IM_CHANGESETTINGS = 10506;
 const CORE = '{C0B877FD-7401-CC8A-068A-14DD88B619F5}';
 const TILE_VISU = '{B5B875BB-9B76-45FD-4E67-2607E45B3AC4}';
 
@@ -181,6 +179,10 @@ final class AutomaticToolkitProbe extends ToolkitProbe
 $cores = $calls = $json = [];
 $probe = new ToolkitProbe();
 $probe->register();
+// Sensor-only hosts may provide no instance message constants before a core is linked.
+assertFalseValue($probe->notify(7, 10603), 'Leave unrelated variable updates to the host without any toolkit link');
+const IM_CHANGESTATUS = 10505;
+const IM_CHANGESETTINGS = 10506;
 $probe->apply();
 $form = ['elements' => [['name' => 'TileDesignerColors', 'items' => []], ['name' => 'IPSViewDesignerStyle', 'items' => []]]];
 assertSameValue($form, $probe->form($form), 'No picker when no core is installed');
