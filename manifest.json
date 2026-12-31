@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "repository": "Burki24/Symcon_ModuleHelper",
-  "repository_version": "3.33.0",
+  "repository_version": "3.33.1",
   "helpers": {
     "ChunkedJsonTransferHelper": {
       "file": "src/ChunkedJsonTransferHelper.php",
@@ -315,8 +315,8 @@
     },
     "VisuToolkitHelper": {
       "file": "src/VisuToolkitHelper.php",
-      "version": "1.2.0",
-      "sha256": "1d910ac7d40a16e0f70a60ce757f283e3ce394aa794fc2f61ec0d7885f150be4",
+      "version": "1.2.1",
+      "sha256": "5a6f27943dfb754abb7afa8af990e97563b06453e055afde2c94bf0dfdccbecd",
       "dependencies": [
         "HelperTranslationHelper"
       ],
@@ -464,6 +464,6 @@
       "sha256": "026449d04c60e1623c2f66dd7df38334f1168196b534b96a411e9285a81f1a94"
     }
   },
-  "repository_build": 118957594,
-  "repository_date": 1798755873
+  "repository_build": 148281566,
+  "repository_date": 1798756439
 }
