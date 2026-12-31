@@ -1090,7 +1090,29 @@ protected const VISU_TOOLKIT_BINDINGS = [
 
 Ab Visu Toolkit 1.5 kann die Zentrale über `WWXVT_GetColors` zusätzlich das eigene Design der zugeordneten Kachelvisualisierung liefern. Bei individuellen Benutzereinstellungen ist `design` leer. Das [Beispiel von Wilkware](https://github.com/Wilkware/VisuToolkit/blob/main/VisuCore/README.md) beschreibt die Felder. Ältere Zentralen, bestehende Statuszuordnungen und der automatische Farbmodus bleiben ohne zusätzliche Designauswahl unverändert.
 
-Für eine eigene Designoption überschreibt das Modul `protected function VisuToolkitDesignEnabled(bool $ipsView): bool` und gibt nur für die gewählte Ausgabe `true` zurück. Standard ist `false`. Voraussetzung ist eine positive automatische Farbquelle, bei IPSView zusätzlich der eigene Stil. Der Helper fügt dafür keine Formularfelder hinzu und schreibt keine lokalen Stilwerte um.
+### Gemeinsame Auswahl der Gestaltungsquelle
+
+Module mit `VISU_TOOLKIT_BINDINGS` können die Auswahl in beiden Designern oder für eine einzelne Ausgabe aktivieren. Verwende für die Kachel den `VisualizationThemeConfigurationHelper` und für IPSView den `IPSViewStyleConfigurationHelper` mit `VISU_TOOLKIT_IPSVIEW_ROLES`. Die vorhandenen Aufrufe von `RegisterVisuToolkitProperties()`, `ApplyVisuToolkit()` und `VisuToolkitForm($form)` bleiben bestehen. Übergib das vollständige Formular einschließlich der modulspezifischen Farbkarten an den Helper.
+
+```php
+protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile', 'ipsview'];
+```
+
+In den Abschnitten `TileDesignerColors` und `IPSViewDesignerStyle` steht dann jeweils die **Gestaltungsquelle** zur Verfügung.
+
+| Auswahl | Wirkung nach dem Speichern |
+|---|---|
+| Eigene Gestaltung verwenden | Die lokalen Einstellungen und die bisherige native Darstellung gelten wieder. |
+| Farben aus Visu Toolkit übernehmen | Die gewählte Zentrale liefert die vom Modul verwendeten Rollen und Palettenfarben. |
+| Vollständiges Design aus Visu Toolkit übernehmen | Zusätzlich gelten die verfügbaren Designwerte der Kachelvisualisierung dieser Zentrale. |
+
+Bei mehreren Zentralen enthält die Liste je Zentrale beide Übernahmeoptionen mit Namen und ID. Die Auswahl gilt für jede Ausgabe separat. Bei IPSView muss zuerst der eigene Stil aktiv sein. Die Auswahl bleibt bei einem Wechsel zu einer Vorlage, einem Profil oder einem Medium gespeichert und ruht dort. Ausfälle führen zu keinem automatischen Wechsel der Zentrale.
+
+Die Auswahl speichert die vorhandene `VisuToolkitColorSource` und das neue boolesche Feld `VisuToolkitUseDesign` zusammen. Für IPSView tragen beide Namen das Präfix `IPSView`. Die Designoption ist standardmäßig aus. Vorhandene positive IDs bleiben Farbzuordnungen. Eine gespeicherte Zuordnung für reine Statusfarben erscheint als zusätzliche bisherige Einstellung. Die ursprüngliche Instanz-ID bleibt beim Wechsel erhalten. Ohne Freigabe der jeweiligen Ausgabe bleibt deren bisherige Auswahl unverändert. Module mit eigenem Formular können weiterhin stattdessen `protected function VisuToolkitDesignEnabled(bool $ipsView): bool` überschreiben.
+
+Nach dem Speichern zeigt das Formular die Zahl empfangener Designparameter und die übernommenen Werte der vorhandenen Felder. Für die Farbmuster verwendet es die Beschriftungen der jeweiligen Modulfelder. Nur übernommene Felder sind gesperrt. Deckkräfte, Rahmenbreiten und weitere lokale Optionen bleiben verfügbar. Ältere Zentralen, fehlende eigene Designs und unvollständige Daten werden getrennt erläutert. Verfügbare Rollen und Palettenfarben bleiben dabei wirksam.
+
+`VisualizationThemeDesignPropertyValues($design)` und `IPSViewDesignPropertyValues($design)` ordnen die geprüften Designwerte den lokalen Eigenschaftsnamen für die Legende zu. Sie liefern Farben als `#RRGGBB` und den IPSView-Radius in Pixeln. Sie ändern keine gespeicherten Werte.
 
 `VisuToolkitDesign(false)` liefert die geprüften Werte für die Kachel, `VisuToolkitDesign(true)` für IPSView. Beide lesen den Instanzpuffer. Bei fehlendem Design ist das Ergebnis `[]`. Fehlende oder ungültige Einzelfelder bleiben ausgelassen. Verwende je Feld die bisherige Darstellung als Rückfall.
 

@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+use Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper;
+use Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
 use Burki24\SymconModuleHelper\VisualizationThemeHelper;
 use Burki24\SymconModuleHelper\VisuToolkitHelper;
 
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../src/VisuToolkitHelper.php';
 require_once __DIR__ . '/../src/VisualizationThemeHelper.php';
+require_once __DIR__ . '/../src/VisualizationThemeConfigurationHelper.php';
+require_once __DIR__ . '/../src/IPSViewStyleConfigurationHelper.php';
 
 const IPS_KERNELSTARTED = 10001;
 const OM_UNREGISTER = 10402;
@@ -34,7 +38,7 @@ function IPS_GetInstance(int $id): array
 
 function IPS_GetInstanceListByModuleID(string $module): array
 {
-    return $module === CORE ? array_keys($GLOBALS['cores']) : [];
+    return array_keys(array_filter($GLOBALS['cores'], static fn (array $instance): bool => $instance['ModuleInfo']['ModuleID'] === $module));
 }
 
 function WWXVT_GetColors(int $id): string
@@ -445,4 +449,191 @@ $design->properties['VisuToolkitInstance'] = 11;
 $design->apply();
 assertSameValue([], $design->design(false), 'A status-only selection never opts into design');
 assertSameValue([], $lookups, 'Legacy selection does not register visualization observers');
+
+class DesignerToolkitProbe extends ToolkitProbe
+{
+    use VisualizationThemeConfigurationHelper;
+    use IPSViewStyleConfigurationHelper;
+
+    protected const VISU_TOOLKIT_BINDINGS = ['warning' => ['VisualizationThemeWarningColor', 'IPSViewStyleWarningColor']];
+    protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile', 'ipsview'];
+
+    public function __construct()
+    {
+        $this->register();
+        $this->RegisterVisualizationThemeProperties();
+        $this->RegisterIPSViewStyleProperties();
+    }
+
+    public function designers(): array
+    {
+        $guide = ['type' => 'ExpansionPanel', 'items' => [['type' => 'Label', 'caption' => 'Module guide']]];
+        $form = $this->form(['elements' => [
+            $this->VisualizationDesignerPanel(false, 'Tile', $this->VisualizationThemeFormItems(), $guide),
+            $this->VisualizationDesignerPanel(true, 'IPSView', $this->IPSViewStyleFormItems(), $guide)
+        ]]);
+        $items = json_decode(json_encode($form['elements'], JSON_THROW_ON_ERROR), true, 64, JSON_THROW_ON_ERROR);
+        $named = [];
+        while ($items) {
+            $item = array_pop($items);
+            if (isset($item['name'])) {
+                $named[$item['name']] = $item;
+            }
+            array_push($items, ...($item['items'] ?? []));
+        }
+        return $named;
+    }
+
+    public function select(array $option): void
+    {
+        foreach ($option['value'] as $binding) {
+            assertTrueValue(array_key_exists($binding['name'], $this->properties), 'Every option targets a registered property');
+            $this->properties[$binding['name']] = $binding['value'];
+        }
+        $this->apply();
+    }
+
+    protected function HelperTranslationLanguageOverride(): string
+    {
+        return 'de';
+    }
+
+    protected function RegisterPropertyBoolean(string $name, bool $default): void
+    {
+        $this->properties[$name] = $default;
+    }
+
+    protected function RegisterPropertyFloat(string $name, float $default): void
+    {
+        $this->properties[$name] = $default;
+    }
+
+    protected function RegisterPropertyString(string $name, string $default): void
+    {
+        $this->properties[$name] = $default;
+    }
+
+    protected function RegisterAttributeInteger(string $name, int $default): void
+    {
+    }
+
+    protected function ReadPropertyBoolean(string $name): bool
+    {
+        return $this->properties[$name];
+    }
+
+    protected function ReadPropertyString(string $name): string
+    {
+        return $this->properties[$name];
+    }
+
+    protected function ReadPropertyFloat(string $name): float
+    {
+        return $this->properties[$name];
+    }
+}
+
+$designer = new DesignerToolkitProbe();
+$designer->properties['VisualizationThemeUseCustomColors'] = true;
+$designer->properties['VisualizationThemeBackgroundColor'] = 0x123456;
+$designer->properties['IPSViewStyleBorderRadius'] = 17.0;
+$core = $cores[11];
+$visu = $cores[21];
+$cores = [];
+$tileSelect = 'VisuToolkitDesignSelection';
+$ipsSelect = 'IPSViewVisuToolkitDesignSelection';
+assertFalseValue(isset($designer->designers()[$tileSelect]), 'No picker without an available or assigned core');
+$cores = [11 => $core, 21 => $visu];
+$links[11] = 21;
+$json[11] = $response($example);
+$calls = [];
+$before = $designer->properties;
+$fields = $designer->designers();
+$modes = ['Eigene Gestaltung verwenden', 'Farben aus Visu Toolkit übernehmen', 'Vollständiges Design aus Visu Toolkit übernehmen'];
+assertSameValue('Module guide', $fields['TileDesignerGuide']['items'][0]['caption'], 'Keep the module-specific tile guide');
+assertSameValue('Module guide', $fields['IPSViewDesignerGuide']['items'][0]['caption'], 'Keep the module-specific IPSView guide');
+foreach ([$tileSelect => '', $ipsSelect => 'IPSView'] as $select => $prefix) {
+    $options = $fields[$select]['options'];
+    assertSameValue($modes, array_column($options, 'caption'), 'Three localized modes for ' . $select);
+    foreach ($options as $option) {
+        assertSameValue([$prefix . 'VisuToolkitColorSource', $prefix . 'VisuToolkitUseDesign'], array_column($option['value'], 'name'), 'Each option has identical binding names');
+    }
+    assertSameValue([-1, false], array_column($options[0]['value'], 'value'), 'Default configuration matches the first option');
+}
+assertSameValue($before, $designer->properties, 'Opening both designers preserves all settings');
+assertSameValue([], $calls, 'Opening the form does not read remote colors');
+$designer->select($fields[$tileSelect]['options'][2]);
+$designer->select($fields[$ipsSelect]['options'][1]);
+$fields = $designer->designers();
+assertSameValue($example, $designer->design(false), 'One selection activates the complete tile design');
+assertSameValue([], $designer->design(true), 'Colors alone never activate the IPSView design');
+assertFalseValue($fields['VisualizationThemeBackgroundColor']['enabled'], 'Lock the applied card color');
+assertTrueValue($fields['VisualizationThemeHeadingColor']['enabled'], 'Local heading remains editable');
+assertFalseValue($fields['IPSViewStyleWarningColor']['enabled'], 'Retain existing palette locks');
+assertTrueValue($fields['IPSViewStyleBorderRadius']['enabled'] ?? true, 'Keep local radius in color-only mode');
+$tilePanel = json_encode($fields['TileDesignerColors'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+assertTrueValue(str_contains($tilePanel, '16/16') && str_contains($tilePanel, $fields['VisualizationThemeBackgroundColor']['caption'] . ' · #FFFFFF'), 'Design preview uses the existing field caption and effective value');
+$image = $fields['TileDesignerColors']['items'][2]['items'][1]['image'];
+$svg = base64_decode(explode(',', $image, 2)[1], true);
+assertTrueValue(str_contains($svg, $fields['VisualizationThemeBackgroundColor']['caption'] . ' · #FFFFFF') && str_contains($svg, 'fill="#FFFFFF"'), 'Preview swatches match localized colors');
+$cores[12] = $core;
+$cores[22] = $visu;
+$links[12] = 22;
+$json[12] = $response(['borderRadius' => 0, 'secondaryBackgroundColor' => '#110022']);
+$options = $designer->designers()[$ipsSelect]['options'];
+assertSameValue(5, count($options), 'Offer both modes per core without automatic reassignment');
+assertTrueValue(str_contains($options[4]['caption'], 'Core 12 · #12'), 'Core names and IDs distinguish multiple sources');
+$designer->select($options[4]);
+$fields = $designer->designers();
+assertSameValue([11, 12], [$designer->properties['VisuToolkitColorSource'], $designer->properties['IPSViewVisuToolkitColorSource']], 'Selections remain independent');
+assertFalseValue($fields['IPSViewStyleBorderRadius']['enabled'], 'Zero is a supplied radius');
+assertFalseValue($fields['IPSViewStyleViewBackgroundColor']['enabled'], 'Lock the outer background');
+foreach (['IPSViewStylePageBackgroundColor', 'IPSViewStyleViewBackgroundOpacity', 'IPSViewStyleBorderWidth', 'IPSViewStyleTextColor'] as $name) {
+    assertTrueValue(isset($fields[$name]) && ($fields[$name]['enabled'] ?? true), 'Partial design keeps ' . $name . ' editable');
+}
+$ipsPanel = json_encode($fields['IPSViewDesignerStyle'], JSON_UNESCAPED_UNICODE);
+assertTrueValue(str_contains($ipsPanel, 'unvollständig') && str_contains($ipsPanel, ' · 0 px'), 'Explain partial design and show zero radius');
+$json[12] = $response(null);
+$designer->notify(22, IM_CHANGESETTINGS);
+$fields = $designer->designers();
+assertTrueValue(str_contains(json_encode($fields['IPSViewDesignerStyle']), 'Kein eigenes Design'), 'Explain fallback for an empty design');
+assertTrueValue($fields['IPSViewStyleBorderRadius']['enabled'] ?? true, 'Release missing design fields');
+assertFalseValue($fields['IPSViewStyleWarningColor']['enabled'], 'Available role still applies');
+$json[12] = '{"version":1,"roles":{"warning":"#C0FFEE"}}';
+$designer->notify(12, IM_CHANGESETTINGS);
+$fields = $designer->designers();
+assertTrueValue(str_contains(json_encode($fields['IPSViewDesignerStyle']), 'Version 1.5'), 'Older toolkit needs a different hint from a missing design');
+assertFalseValue($fields['IPSViewStyleWarningColor']['enabled'], 'An older toolkit still provides colors');
+$designer->properties['IPSViewStyleSource'] = $designer::IPSVIEW_STYLE_SOURCE_DARK;
+$designer->apply();
+assertFalseValue($designer->designers()[$ipsSelect]['enabled'], 'Presets protect IPSView settings');
+unset($cores[11]);
+$designer->notify(11, OM_UNREGISTER);
+$fields = $designer->designers();
+assertSameValue([11, true], array_column(end($fields[$tileSelect]['options'])['value'], 'value'), 'Keep the unavailable source and its selected mode');
+$designer->select($fields[$tileSelect]['options'][0]);
+assertSameValue([0, false], [$designer->properties['VisuToolkitColorSource'], $designer->properties['VisuToolkitUseDesign']], 'Local mode clears the design and automatic link');
+assertSameValue(0x123456, $designer->properties['VisualizationThemeBackgroundColor'], 'Keep the saved local tile color');
+assertSameValue(17.0, $designer->properties['IPSViewStyleBorderRadius'], 'Keep the saved local radius');
+$designer->properties['VisuToolkitInstance'] = 12;
+$designer->properties['VisuToolkitColorSource'] = -1;
+$designer->apply();
+$options = $designer->designers()[$tileSelect]['options'];
+assertSameValue([-1, false], array_column($options[0]['value'], 'value'), 'Legacy selection remains selected');
+assertSameValue([0, false], array_column($options[1]['value'], 'value'), 'Explicit local mode can disable a legacy selection');
+$single = new class() extends DesignerToolkitProbe {
+    protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile'];
+
+    protected function HelperTranslationLanguageOverride(): string
+    {
+        return 'en';
+    }
+};
+$single->properties['VisuToolkitColorSource'] = 12;
+$single->apply();
+$fields = $single->designers();
+assertSameValue('Use full design from Visu Toolkit', $fields[$tileSelect]['options'][2]['caption'], 'English design option');
+assertSameValue([12, false], array_column($fields[$tileSelect]['options'][1]['value'], 'value'), 'Pre-existing automatic source remains in color mode');
+assertFalseValue(isset($single->properties['IPSViewVisuToolkitUseDesign']), 'Opt in per output');
+assertSameValue([-1, 12], array_column($fields['IPSViewVisuToolkitColorSource']['options'], 'value'), 'Unchanged IPSView picker uses scalar IDs');
 echo "Visu Toolkit checks passed.\n";
