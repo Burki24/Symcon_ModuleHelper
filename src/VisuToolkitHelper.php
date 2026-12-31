@@ -221,17 +221,21 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             return $style;
         }
 
-        /** CSS for additional static WebContent outputs with no HTML-SDK transport. */
+        /** Initial and static CSS. Only tiles get the Symcon theme layer. IPSView resolves its own style. */
         protected function VisuToolkitStatusCSS(bool $ipsView = false): string
         {
             $declarations = '';
-            foreach ($this->VisuToolkitTokens($ipsView) as $key => $value) {
+            $tokens = $this->VisuToolkitTokens($ipsView);
+            if (!$ipsView) {
+                $tokens += $this->VisuToolkitTileTheme($this->VisuToolkitDesign(false));
+            }
+            foreach ($tokens as $key => $value) {
                 $declarations .= $key . ':' . $value . ';';
             }
             return $declarations === '' ? '' : ':root{' . $declarations . '}';
         }
 
-        /** Install a separate style layer. Consume palette updates without rebuilding the host page. */
+        /** Replace the complete palette and design layer without rebuilding the host page. */
         protected function VisuToolkitTileHTML(string $html): string
         {
             if (!str_contains($html, '</body>') || ($this->VisuToolkitSelection()[0] <= 0 && !$this->VisuToolkitAvailable())) {
@@ -251,6 +255,14 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
         if (data && data.type === 'visu-toolkit-status') {
             const rules = Object.entries(data.colors || {}).filter(([key, value]) =>
                 /^--(?:symc-(?:on-)?(?:success|info|danger|warning)|visu-toolkit-(?:info|ok|warning|error|event|task|neutral|all|green|blue|yellow|orange|red|violet|gray|brown))$/.test(key) && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value));
+            for (const [key, value] of Object.entries(data.theme || {})) {
+                if (typeof value !== 'string') continue;
+                const color = /^--symc-(?:(?:appbar-|page-)?(?:background|text)|on-(?:dark-card|light-card|accent|error)|accent|error-background|chart)$/.test(key)
+                    && /^#[0-9a-f]{6}$/i.test(value);
+                const radius = /^--symc-radius-(?:small|medium|large)$/.test(key) && /^(?:[0-9]|[1-3][0-9]|40)px$/.test(value);
+                const title = /^--symc-(?:title-size-strategy|fixed-title-size-index)$/.test(key) && /^[0-2]$/.test(value);
+                if (color || radius || title) rules.push([key, value]);
+            }
             sheet.textContent = ':root{' + rules.map(([key, value]) => key + ':' + value).join(';') + '}';
             window.dispatchEvent(new Event('visu-toolkit-colors'));
             if (data.design) window.dispatchEvent(new CustomEvent('visu-toolkit-design', {detail: data.design}));
@@ -348,6 +360,13 @@ JS;
                 return [];
             }
             return $this->VisuToolkitBoundColors($ipsView, $this->VisuToolkitState()['sources'] ?? []);
+        }
+
+        /** Use a single mapping for initial CSS and push messages, including mixed or older helper bundles. */
+        private function VisuToolkitTileTheme(array $design): array
+        {
+            return $design && method_exists($this, 'VisualizationThemeDesignTokens')
+                ? $this->VisualizationThemeDesignTokens($design) : [];
         }
 
         private static function VisuToolkitFilter(array $input, array $keys): array
@@ -653,6 +672,11 @@ JS;
             }
             if ($tile && method_exists($this, 'GetVisualizationTile')) {
                 $payload = ['type' => 'visu-toolkit-status', 'colors' => $tokens];
+                // Every color push replaces the entire stylesheet, including unchanged design tokens.
+                $theme = $this->VisuToolkitTileTheme($designs[0] ?? []);
+                if ($theme) {
+                    $payload['theme'] = $theme;
+                }
                 if ($tileDesignChanged) {
                     $payload['design'] = (object) ($designs[0] ?? []);
                 }

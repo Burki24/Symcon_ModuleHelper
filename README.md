@@ -1107,6 +1107,28 @@ Bei aktivierter Designoption enthält `VisuToolkitReferences()` zusätzlich die 
 
 Für die erste Darstellung liest das Modul `VisuToolkitDesign()` mit dem passenden Ausgabeparameter. Bei Änderungen der Kachel enthält die bestehende Nachricht `visu-toolkit-status` zusätzlich das Feld `design`, sofern sich das Design geändert hat. `VisuToolkitTileHTML()` reicht es im Browser als `event.detail` von `visu-toolkit-design` weiter. Das Objekt ersetzt den vorherigen Stand vollständig, ein leeres Objekt entfernt ihn. Bei unverändertem Design fehlt das Feld. `RefreshVisuToolkitPages($tile, $ipsView)` berücksichtigt auch reine Designänderungen der betroffenen Ausgaben.
 
+### Gestaltung von Kachel und IPSView
+
+Bei aktivierter Designübernahme ergänzen sich die bestehenden Helper. `VisualizationThemeCSS()` liefert weiterhin die lokale Grundlage. `VisuToolkitTileHTML()` legt die Designwerte aus `VisualizationThemeDesignTokens($design)` in derselben austauschbaren CSS-Schicht wie die Rollen darüber. Für statische Kacheln gehört `VisuToolkitStatusCSS(false)` hinter das Grundthema. Die optionale Eigenschaft `theme` der Kachelnachricht enthält bei jeder Aktualisierung alle aktiven Designvariablen. Beim Wechsel zu einem unvollständigen oder leeren Design verschwinden entfallene Variablen sofort.
+
+Für den **eigenen IPSView-Stil** berücksichtigt `IPSViewResolvedStyle()` das Design nach den bisherigen Farbzuordnungen und vor der Berechnung von Kontrasten, weichen Farben und Verläufen. `IPSViewStyleCSSVariables()` liefert die fertige Darstellung. Lokale Einstellungen, Deckkräfte, Transparenz, Schatten, Schrift und Rahmenbreite bleiben gespeichert. Medien, Profile und Vorlagen behalten ihre Gestaltung.
+
+| Bereich | Kachel mit Präfix `--symc-` | IPSView mit Präfix `--ipsview-role-` |
+|---|---|---|
+| Appbar | `appbar-background`, `appbar-text` | `appbar-background`, `appbar-text` |
+| Äußere Seite | `page-background`, `page-text` | `view-background`, `view-text` |
+| Kachel | `background`, `text` | `page-background`, `text-primary` sowie Beschriftungen, Bedienelemente und Popups |
+| Dynamische Kacheln | `on-dark-card`, `on-light-card` | `on-dark-card`, `on-light-card` |
+| Akzent | `accent`, `on-accent` | `accent`, `accent-contrast` sowie aktive Bedienelemente |
+| Fehlerfläche | `error-background`, `on-error` | `error-background`, `on-error` |
+| Diagramm | `chart` | `chart` |
+| Ecken | `radius-small`, `radius-medium`, `radius-large` | `radius` |
+| Titel | `title-size-strategy`, `fixed-title-size-index` | `title-size-strategy`, `fixed-title-size-index` |
+
+Die Helper skalieren den Radius pro Stufe um 2, 3 und 4 Pixel für kleine, mittlere und große Elemente. IPSView verwendet die mittlere Größe. Bei Stufe 0 sind die Ecken rechtwinklig. Die beiden Titelangaben bleiben dimensionslose Indizes für die Titelkomponente. Sie verändern weder die allgemeine Schriftgröße noch die Skalierung.
+
+Verwende die zur jeweiligen Fläche passende Textfarbe. Die normale Kachelüberschrift folgt weiterhin der Textfarbe, sofern keine eigene Überschriftenfarbe gesetzt ist. Die Fehlerfläche bleibt von den Statusfarben getrennt. Bei nativen IPSView-Diagrammen liefert `defaultChartColor` die Grundfarbe für `ChartGraphLineColor` und `ChartGraphFillColor`. Aktivierte Einzelwerte haben Vorrang. Minimum und Maximum behalten ihre Rollen.
+
 ## VisualizationThemeConfigurationHelper
 
 `VisualizationDesignerPanel()` baut für Kachel und IPSView jeweils ein
