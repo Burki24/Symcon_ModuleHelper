@@ -1086,6 +1086,27 @@ protected const VISU_TOOLKIT_BINDINGS = [
 
 `VisuToolkitColors($ipsView)` liefert die wirksamen automatischen Farben unter ihren Originalschlüsseln. Verwende im CSS beispielsweise `var(--visu-toolkit-blue, var(--device-local))`. Die Kachel aktualisiert diese Variablen über `VisuToolkitTileHTML()` und meldet Änderungen per Browser-Ereignis `visu-toolkit-colors`. Für IPSView ergänze `VisuToolkitStatusCSS(true)` in der geschützten Ausgabe. Bindungen an vorhandene `IPSViewStyle…Color`-Felder fließen bereits vor der Ableitung weiterer Stilfarben ein.
 
+### Optionales Design der Kachelvisualisierung
+
+Ab Visu Toolkit 1.5 kann die Zentrale über `WWXVT_GetColors` zusätzlich das eigene Design der zugeordneten Kachelvisualisierung liefern. Bei individuellen Benutzereinstellungen ist `design` leer. Das [Beispiel von Wilkware](https://github.com/Wilkware/VisuToolkit/blob/main/VisuCore/README.md) beschreibt die Felder. Ältere Zentralen, bestehende Statuszuordnungen und der automatische Farbmodus bleiben ohne zusätzliche Designauswahl unverändert.
+
+Für eine eigene Designoption überschreibt das Modul `protected function VisuToolkitDesignEnabled(bool $ipsView): bool` und gibt nur für die gewählte Ausgabe `true` zurück. Standard ist `false`. Voraussetzung ist eine positive automatische Farbquelle, bei IPSView zusätzlich der eigene Stil. Der Helper fügt dafür keine Formularfelder hinzu und schreibt keine lokalen Stilwerte um.
+
+`VisuToolkitDesign(false)` liefert die geprüften Werte für die Kachel, `VisuToolkitDesign(true)` für IPSView. Beide lesen den Instanzpuffer. Bei fehlendem Design ist das Ergebnis `[]`. Fehlende oder ungültige Einzelfelder bleiben ausgelassen. Verwende je Feld die bisherige Darstellung als Rückfall.
+
+| Bereich | Originalschlüssel und Format |
+|---|---|
+| Appbar und Seite | `primaryBackgroundColor`, `primaryTextColor`, `secondaryBackgroundColor`, `secondaryTextColor` |
+| Kachel und Inhalt | `defaultCardColor`, `onDefaultCardColor`, `onDarkCardColor`, `onLightCardColor` |
+| Akzent, Fehlerflächen und Diagramme | `accentColor`, `onAccentColor`, `errorColor`, `onErrorColor`, `defaultChartColor` |
+| Größen und Titel | Ganzzahlige Designwerte für `borderRadius` (0–10), `titleSizeStrategy` und `fixedTitleSizeIndex` (je 0–2) |
+
+Die Farben haben das Format `#RRGGBB`. Der Radius bleibt ein Designwert ohne Umrechnung in Pixel. Die Rolle `roles.error` bleibt unabhängig von der Fehlerfläche `design.errorColor`. Ihre Zuordnung bestimmt die Zentrale.
+
+Bei aktivierter Designoption enthält `VisuToolkitReferences()` zusätzlich die verknüpften Kachelvisualisierungen. Der Helper beobachtet deren Einstellungen, Status und Entfernung auch bei zunächst leerem Design. Er liest die betroffenen Zentralen ereignisgesteuert neu ein. Eigene Registrierungen des Moduls bleiben erhalten.
+
+Für die erste Darstellung liest das Modul `VisuToolkitDesign()` mit dem passenden Ausgabeparameter. Bei Änderungen der Kachel enthält die bestehende Nachricht `visu-toolkit-status` zusätzlich das Feld `design`, sofern sich das Design geändert hat. `VisuToolkitTileHTML()` reicht es im Browser als `event.detail` von `visu-toolkit-design` weiter. Das Objekt ersetzt den vorherigen Stand vollständig, ein leeres Objekt entfernt ihn. Bei unverändertem Design fehlt das Feld. `RefreshVisuToolkitPages($tile, $ipsView)` berücksichtigt auch reine Designänderungen der betroffenen Ausgaben.
+
 ## VisualizationThemeConfigurationHelper
 
 `VisualizationDesignerPanel()` baut für Kachel und IPSView jeweils ein
