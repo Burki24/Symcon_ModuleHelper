@@ -459,4 +459,102 @@ if (!$harness->insertFormItems($elements)
     throw new RuntimeException('The existing style-form marker did not expand to the complete shared configuration.');
 }
 
+$themed = new class() extends IPSViewStyleConfigurationHelperHarness {
+    public array $design = [];
+
+    public function css(): string
+    {
+        return $this->IPSViewStyleCSSVariables('.widget');
+    }
+
+    public function copyValues(): array
+    {
+        return $this->IPSViewStyleCustomPropertyValues();
+    }
+
+    protected function VisuToolkitDesign(bool $ipsView): array
+    {
+        return $ipsView ? $this->design : [];
+    }
+};
+$themed->register();
+$themed->setProperty('IPSViewStyleTransparentBackground', true);
+$themed->setProperty('IPSViewStylePageBackgroundOpacity', 35);
+$themed->setProperty('IPSViewStyleControlActiveBackgroundOpacity', 0);
+$themed->setProperty('IPSViewStyleCriticalColor', 0x993311);
+$themed->setProperty('IPSViewStyleNativeChartColors', '[{"Field":"ChartGraphFillColor","Override":true,"Color":1193046}]');
+$localProperties = $themed->properties();
+$copy = $themed->copyValues();
+$localStyle = $themed->resolvedStyle();
+$localCSS = $themed->css();
+$themed->design = [
+    'primaryBackgroundColor'   => '#172839',
+    'primaryTextColor'         => '#FFFEDD',
+    'secondaryBackgroundColor' => '#334455',
+    'secondaryTextColor'       => '#F0F0F0',
+    'defaultCardColor'         => '#102030',
+    'onDefaultCardColor'       => '#FEDCBA',
+    'onDarkCardColor'          => '#FFFFFF',
+    'onLightCardColor'         => '#000000',
+    'accentColor'              => '#445566',
+    'onAccentColor'            => '#FFFFCC',
+    'errorColor'               => '#770000',
+    'onErrorColor'             => '#FFEEDD',
+    'defaultChartColor'        => '#AB6712',
+    'borderRadius'             => 3,
+    'titleSizeStrategy'        => 0,
+    'fixedTitleSizeIndex'      => 1
+];
+$style = $themed->resolvedStyle();
+foreach ([
+    'ViewBackground'          => '#334455',
+    'PageBackground'          => 'rgba(16, 32, 48, 0.350)',
+    'ControlBackground'       => '#102030',
+    'ControlActiveOpacity'    => 0.0,
+    'ColorScheme'             => 'dark',
+    'Text'                    => '#FEDCBA',
+    'LabelText'               => '#FEDCBA',
+    'Accent'                  => '#445566',
+    'AccentSoft'              => 'rgba(68, 85, 102, 0.180)',
+    'AccentContrast'          => '#FFFFCC',
+    'TextActive'              => '#FFFFCC',
+    'Critical'                => '#993311',
+    'BorderRadius'            => 9.0,
+    'Shadow'                  => $localStyle['Shadow'],
+    'BorderWidth'             => $localStyle['BorderWidth'],
+    'FontSize'                => $localStyle['FontSize']
+] as $field => $expected) {
+    assertSameValue($expected, $style[$field], 'Resolve design before deriving ' . $field);
+}
+$css = $themed->css();
+foreach (['background: transparent', 'appbar-background: #172839', 'appbar-text: #FFFEDD', 'view-text: #F0F0F0',
+    'on-dark-card: #FFFFFF', 'on-light-card: #000000', 'error-background: #770000', 'on-error: #FFEEDD',
+    'chart: #AB6712', 'role-chart: var(--ipsview-chart)', 'title-size-strategy: 0', 'fixed-title-size-index: 1', 'radius: 9px'] as $declaration) {
+    assertTrueValue(str_contains($css, '--ipsview-' . $declaration . ';'), 'Missing IPSView design token ' . $declaration);
+}
+$native = $themed->nativeTheme()['colors'];
+$chartRows = array_column(findStyleConfigurationItem($themed->formItems(), 'IPSViewStyleNativeChartColors')['values'], 'Color', 'Field');
+foreach (['ChartGraphFillColor' => 0x123456, 'ChartGraphLineColor' => 0xAB6712, 'ChartGraphLineColorMin' => 0x445566, 'ChartGraphLineColorMax' => 0x993311] as $field => $expected) {
+    $color = $native[$field];
+    assertSameValue($expected, ($color['R'] << 16) | ($color['G'] << 8) | $color['B'], 'Native color priority for ' . $field);
+    assertSameValue($expected, $chartRows[$field], 'Native preview matches output for ' . $field);
+}
+assertSameValue($localProperties, $themed->properties(), 'Design resolution never writes local preferences');
+assertSameValue($copy, $themed->copyValues(), 'Keep the editable copy independent of the design');
+foreach ([$themed::IPSVIEW_STYLE_SOURCE_DARK, $themed::IPSVIEW_STYLE_SOURCE_MEDIA, $themed::IPSVIEW_STYLE_SOURCE_PROFILE, $themed::IPSVIEW_STYLE_SOURCE_PRESET_WARM] as $source) {
+    $themed->setProperty('IPSViewStyleSource', $source);
+    $design = $themed->design;
+    $themed->design = [];
+    $protectedCSS = $themed->css();
+    $themed->design = $design;
+    assertSameValue($protectedCSS, $themed->css(), 'Protected source ignores external design ' . $source);
+}
+$themed->setProperty('IPSViewStyleSource', $themed::IPSVIEW_STYLE_SOURCE_CUSTOM);
+$themed->design = ['borderRadius' => 0, 'accentColor' => '#FFFFFF'];
+assertSameValue(0.0, $themed->resolvedStyle()['BorderRadius'], 'Zero radius remains square');
+assertSameValue('#000000', $themed->resolvedStyle()['AccentContrast'], 'Missing accent foreground uses the calculated contrast');
+assertSameValue($localStyle['PageBackground'], $themed->resolvedStyle()['PageBackground'], 'Partial design preserves local opacity and color');
+$themed->design = [];
+assertSameValue($localCSS, $themed->css(), 'Clearing the design restores byte-identical local CSS');
+
 fwrite(STDOUT, "IPSView shared style configuration checks passed.\n");

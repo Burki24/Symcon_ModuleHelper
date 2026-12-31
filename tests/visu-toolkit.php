@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use Burki24\SymconModuleHelper\VisualizationThemeHelper;
 use Burki24\SymconModuleHelper\VisuToolkitHelper;
 
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/../src/VisuToolkitHelper.php';
+require_once __DIR__ . '/../src/VisualizationThemeHelper.php';
 
 const IPS_KERNELSTARTED = 10001;
 const OM_UNREGISTER = 10402;
@@ -156,6 +158,8 @@ class ToolkitProbe
 
 final class AutomaticToolkitProbe extends ToolkitProbe
 {
+    use VisualizationThemeHelper;
+
     protected const VISU_TOOLKIT_BINDINGS = [
         'warning' => ['VisualizationThemeWarningColor', 'IPSViewStyleWarningColor'],
         'event'   => [],
@@ -329,11 +333,44 @@ $design->apply();
 assertSameValue([], $lookups, 'Color-only consumers never probe visualization properties');
 assertSameValue([], $design->design(false), 'No design in existing automatic mode');
 assertFalseValue(isset(end($design->payloads)['design']), 'Existing browser payload stays unchanged');
+assertFalseValue(isset(end($design->payloads)['theme']), 'Color-only consumers have no additional CSS');
 $design->designEnabled = [true, true];
 $design->apply();
 assertSameValue([11, 12, 21, 22], $design->references(), 'Keep both references even while one visualization has no design');
 assertSameValue($example, $design->design(false), 'Initial tile design');
 assertSameValue($example, end($design->payloads)['design'], 'Initial push matches the cached values');
+$theme = [
+    '--symc-appbar-background'      => '#111C2D',
+    '--symc-appbar-text'            => '#FFFFFF',
+    '--symc-page-background'        => '#E9E9E9',
+    '--symc-page-text'              => '#000000',
+    '--symc-background'             => '#FFFFFF',
+    '--symc-text'                   => '#000000',
+    '--symc-on-dark-card'           => '#FFFFFF',
+    '--symc-on-light-card'          => '#000000',
+    '--symc-accent'                 => '#00CDAB',
+    '--symc-on-accent'              => '#FFFFFF',
+    '--symc-error-background'       => '#F44336',
+    '--symc-on-error'               => '#FFFFFF',
+    '--symc-chart'                  => '#00CDAB',
+    '--symc-radius-small'           => '6px',
+    '--symc-radius-medium'          => '9px',
+    '--symc-radius-large'           => '12px',
+    '--symc-title-size-strategy'    => '2',
+    '--symc-fixed-title-size-index' => '2'
+];
+assertSameValue($theme, end($design->payloads)['theme'], 'Separate card, page, app bar and error surfaces from role colors');
+$initial = $design->GetVisualizationTile();
+foreach ($theme as $name => $value) {
+    assertTrueValue(str_contains($initial, $name . ':' . $value . ';'), 'Initial tile and push agree on ' . $name);
+}
+$json[11] = str_replace('#C0FFEE', '#ABCD00', $response($example));
+$design->notify(11, IM_CHANGESETTINGS);
+assertSameValue($theme, end($design->payloads)['theme'], 'A palette-only update keeps the full design layer');
+assertFalseValue(isset(end($design->payloads)['design']), 'No spurious design event');
+$json[11] = $response($example);
+$design->notify(11, IM_CHANGESETTINGS);
+$design->updates = [];
 assertSameValue([], $design->design(true), 'No borrowing from another output');
 $calls = $design->payloads = [];
 $json[12] = $response(['borderRadius' => 0]);
@@ -348,10 +385,13 @@ assertSameValue([], $design->payloads, 'Equivalent design and unknown fields do 
 $json[11] = $response(null);
 $design->notify(21, IM_CHANGESETTINGS);
 assertSameValue([], end($design->payloads)['design'], 'Clearing the design explicitly clears the browser');
+assertFalseValue(isset(end($design->payloads)['theme']), 'Clear the complete CSS overlay');
+assertFalseValue(str_contains($design->GetVisualizationTile(), '--symc-background:'), 'No stale card background on reload');
 assertSameValue(['--visu-toolkit-warning' => '#C0FFEE'], end($design->payloads)['colors'], 'Keep the independent role bindings');
 $links[11] = 22;
 $json[11] = $json[12];
 $design->notify(11, IM_CHANGESETTINGS);
+assertSameValue(['--symc-radius-small' => '0px', '--symc-radius-medium' => '0px', '--symc-radius-large' => '0px'], end($design->payloads)['theme'], 'Only the three square radii survive a partial design');
 assertFalseValue($design->notify(21, IM_CHANGESETTINGS), 'Ignore the previous visualization');
 assertSameValue([], $design->messages[21], 'Release the previous visualization');
 assertSameValue(3, count($design->messages[22]), 'Share visualization subscriptions');

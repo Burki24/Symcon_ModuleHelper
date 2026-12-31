@@ -1,5 +1,9 @@
 # Symcon ModuleHelper & IPSView – Project Status
 
+## Optional Visu Toolkit design
+
+The shared tile and IPSView helpers now render an explicitly selected Visu Core design. Tiles replace a separate CSS layer on updates. The custom IPSView style preserves surface opacity and resolves design colors before deriving contrast and gradients. Native chart defaults respect individual overrides. Title settings remain indices for consumers. Existing selectors and consumer modules remain unchanged in this phase.
+
 ## Automatic Visu Toolkit colors
 
 OpenWoIst opts into independent tile and custom IPSView color sources. The helper validates the eight schema 1 roles and eight palette entries, translates their names and publishes only the keys the module binds. A saved status-only link remains effective until the user chooses automatic colors or switches the link off. IPSView presets, media and stored local colors remain intact.
