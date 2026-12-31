@@ -12,6 +12,13 @@ const OM_UNREGISTER = 10402;
 const IM_CHANGESTATUS = 10505;
 const IM_CHANGESETTINGS = 10506;
 const CORE = '{C0B877FD-7401-CC8A-068A-14DD88B619F5}';
+const TILE_VISU = '{B5B875BB-9B76-45FD-4E67-2607E45B3AC4}';
+
+function IPS_GetProperty(int $id, string $key): int
+{
+    $GLOBALS['lookups'][] = [$id, $key];
+    return $GLOBALS['links'][$id] ?? throw new RuntimeException('Property unavailable');
+}
 
 function IPS_InstanceExists(int $id): bool
 {
@@ -46,6 +53,8 @@ class ToolkitProbe
         ApplyVisuToolkit as public apply;
         HandleVisuToolkitMessage as public notify;
         VisuToolkitDecode as public decode;
+        VisuToolkitDesign as public design;
+        VisuToolkitReferences as public references;
         VisuToolkitTileHTML as public render;
         VisuToolkitIPSViewStyle as public custom;
         VisuToolkitForm as public form;
@@ -153,6 +162,12 @@ final class AutomaticToolkitProbe extends ToolkitProbe
         'neutral' => [],
         'blue'    => ['TileDeviceColor', 'IPSViewDeviceColor']
     ];
+    public array $designEnabled = [false, false];
+
+    protected function VisuToolkitDesignEnabled(bool $ipsView): bool
+    {
+        return $this->designEnabled[(int) $ipsView];
+    }
 }
 
 $cores = $calls = $json = [];
@@ -268,4 +283,126 @@ $automatic->apply();
 assertSameValue([], end($automatic->payloads)['colors'], 'Disabling restores the underlying tile colors');
 assertSameValue([7], $automatic->refs, 'Disabling overrides the stored legacy selection and releases the core');
 assertSameValue(0, $automatic->properties['IPSViewStyleWarningColor'], 'Never rewrite stored colors');
+
+// Public Visu Core README example, with synthetic instance IDs. Keep field types and zero values exact.
+$example = [
+    'primaryBackgroundColor'   => '#111C2D',
+    'primaryTextColor'         => '#FFFFFF',
+    'secondaryBackgroundColor' => '#E9E9E9',
+    'secondaryTextColor'       => '#000000',
+    'accentColor'              => '#00CDAB',
+    'onAccentColor'            => '#FFFFFF',
+    'defaultCardColor'         => '#FFFFFF',
+    'onDefaultCardColor'       => '#000000',
+    'onDarkCardColor'          => '#FFFFFF',
+    'onLightCardColor'         => '#000000',
+    'errorColor'               => '#F44336',
+    'onErrorColor'             => '#FFFFFF',
+    'defaultChartColor'        => '#00CDAB',
+    'borderRadius'             => 3,
+    'titleSizeStrategy'        => 2,
+    'fixedTitleSizeIndex'      => 2
+];
+$response = static fn (mixed $design): string => json_encode(['version' => 1, 'roles' => ['warning' => '#C0FFEE'], 'design' => $design], JSON_THROW_ON_ERROR);
+assertSameValue($example, ToolkitProbe::decode($response($example))['design'], 'Keep all 16 documented design parameters');
+foreach ([null, false, 1, 'bad', [], ['unknown' => '#ABCDEF']] as $invalid) {
+    assertSameValue([], ToolkitProbe::decode($response($invalid))['design'], 'An optional design may be empty or invalid');
+}
+$partial = ['accentColor' => '#abcdef', 'primaryTextColor' => '#123456;bad', 'otherColor' => '#000000', 'onErrorColor' => 1, 'borderRadius' => 0, 'titleSizeStrategy' => 0, 'fixedTitleSizeIndex' => 0];
+assertSameValue(['accentColor' => '#ABCDEF', 'borderRadius' => 0, 'titleSizeStrategy' => 0, 'fixedTitleSizeIndex' => 0], ToolkitProbe::decode($response($partial))['design'], 'Normalize only known colors and retain zeros');
+foreach ([-1, 11, true, '2', 1.5, []] as $invalid) {
+    $bad = array_fill_keys(['borderRadius', 'titleSizeStrategy', 'fixedTitleSizeIndex'], $invalid);
+    assertSameValue([], ToolkitProbe::decode($response($bad))['design'], 'Reject invalid sizes without coercion');
+}
+assertSameValue(['borderRadius' => 10], ToolkitProbe::decode($response(['borderRadius' => 10, 'titleSizeStrategy' => 3, 'fixedTitleSizeIndex' => 3]))['design'], 'Radius and title indices have separate ranges');
+
+$design = new AutomaticToolkitProbe();
+$design->register();
+$cores[21] = $cores[22] = ['ModuleInfo' => ['ModuleID' => TILE_VISU], 'InstanceStatus' => 102];
+$links = [11 => 21, 12 => 22];
+$lookups = [];
+$json[11] = $response($example);
+$json[12] = $response(null);
+$design->properties['VisuToolkitColorSource'] = 11;
+$design->properties['IPSViewVisuToolkitColorSource'] = 12;
+$design->apply();
+assertSameValue([], $lookups, 'Color-only consumers never probe visualization properties');
+assertSameValue([], $design->design(false), 'No design in existing automatic mode');
+assertFalseValue(isset(end($design->payloads)['design']), 'Existing browser payload stays unchanged');
+$design->designEnabled = [true, true];
+$design->apply();
+assertSameValue([11, 12, 21, 22], $design->references(), 'Keep both references even while one visualization has no design');
+assertSameValue($example, $design->design(false), 'Initial tile design');
+assertSameValue($example, end($design->payloads)['design'], 'Initial push matches the cached values');
+assertSameValue([], $design->design(true), 'No borrowing from another output');
+$calls = $design->payloads = [];
+$json[12] = $response(['borderRadius' => 0]);
+assertTrueValue($design->notify(22, IM_CHANGESETTINGS), 'Recognize edits to the underlying visualization');
+assertSameValue([12], $calls, 'Only reread the affected provider');
+assertSameValue(['borderRadius' => 0], $design->design(true), 'Design added after startup');
+assertSameValue([[false, true]], $design->updates, 'A radius-only change refreshes only IPSView');
+assertSameValue([], $design->payloads, 'No tile push for an IPSView-only change');
+$json[11] = $response(array_reverse($example, true) + ['unknown' => 1]);
+$design->notify(21, IM_CHANGESETTINGS);
+assertSameValue([], $design->payloads, 'Equivalent design and unknown fields do not trigger pushes');
+$json[11] = $response(null);
+$design->notify(21, IM_CHANGESETTINGS);
+assertSameValue([], end($design->payloads)['design'], 'Clearing the design explicitly clears the browser');
+assertSameValue(['--visu-toolkit-warning' => '#C0FFEE'], end($design->payloads)['colors'], 'Keep the independent role bindings');
+$links[11] = 22;
+$json[11] = $json[12];
+$design->notify(11, IM_CHANGESETTINGS);
+assertFalseValue($design->notify(21, IM_CHANGESETTINGS), 'Ignore the previous visualization');
+assertSameValue([], $design->messages[21], 'Release the previous visualization');
+assertSameValue(3, count($design->messages[22]), 'Share visualization subscriptions');
+$calls = [];
+$json[11] = $json[12] = $response(['titleSizeStrategy' => 1]);
+$design->notify(22, IM_CHANGESETTINGS);
+assertSameValue([11, 12], $calls, 'A shared visualization updates both linked cores once');
+assertSameValue([true, true], end($design->updates), 'Both outputs see a title-only change');
+$cores[22]['InstanceStatus'] = 104;
+$design->notify(22, IM_CHANGESTATUS);
+assertSameValue([], $design->design(true), 'Clear an inactive visualization even if its file can still be read');
+$cores[22]['InstanceStatus'] = 102;
+$design->notify(22, IM_CHANGESTATUS);
+assertSameValue(['titleSizeStrategy' => 1], $design->design(false), 'Resume on visualization recovery');
+unset($json[11]);
+$design->notify(11, IM_CHANGESETTINGS);
+assertSameValue([], $design->design(false), 'A failed provider cannot leave stale design overrides');
+$json[11] = $json[12];
+$design->notify(22, IM_CHANGESETTINGS);
+assertSameValue(['titleSizeStrategy' => 1], $design->design(false), 'The visualization can trigger recovery after a failed read');
+$json[12] = $response(['accentColor' => '#FFFF00']);
+assertFalseValue($design->notify(0, IPS_KERNELSTARTED), 'Kernel handling remains available to the host');
+assertSameValue([false, true], end($design->updates), 'Refresh a design first available at kernel start');
+$design->notify(22, OM_UNREGISTER);
+assertSameValue([], $design->design(false), 'A removed visualization cannot keep stale design fields');
+assertSameValue([], $design->design(true), 'Remove stale IPSView fields too');
+assertSameValue([11, 12], $design->references(), 'Keep the two color providers after removal');
+$links[11] = 12;
+unset($links[12]);
+$design->apply();
+assertSameValue([11, 12], $design->references(), 'Ignore foreign modules and unavailable properties');
+$links[11] = $links[12] = 21;
+$design->source = 1;
+$design->refs[] = 21;
+$design->messages[21] = [IM_CHANGESETTINGS];
+$design->apply();
+assertSameValue([], $design->design(true), 'Existing media and presets remain protected');
+assertFalseValue($design->notify(21, IM_CHANGESETTINGS), 'A borrowed message still reaches the host');
+$design->properties['VisuToolkitColorSource'] = 0;
+$design->apply();
+assertSameValue([IM_CHANGESETTINGS], $design->messages[21], 'Preserve the host subscription');
+assertTrueValue(in_array(21, $design->refs, true), 'Preserve a pre-existing host reference');
+$design->source = 0;
+$lookups = [];
+$json[12] = '{"version":1,"roles":{"warning":"#C0FFEE"}}';
+$design->apply();
+assertSameValue([], $lookups, 'Older cores do not need a Visualization property');
+assertSameValue([], $design->design(true), 'Older providers still work without design');
+$design->properties['VisuToolkitColorSource'] = -1;
+$design->properties['VisuToolkitInstance'] = 11;
+$design->apply();
+assertSameValue([], $design->design(false), 'A status-only selection never opts into design');
+assertSameValue([], $lookups, 'Legacy selection does not register visualization observers');
 echo "Visu Toolkit checks passed.\n";
