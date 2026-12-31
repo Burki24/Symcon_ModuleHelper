@@ -1086,6 +1086,71 @@ protected const VISU_TOOLKIT_BINDINGS = [
 
 `VisuToolkitColors($ipsView)` liefert die wirksamen automatischen Farben unter ihren Originalschlüsseln. Verwende im CSS beispielsweise `var(--visu-toolkit-blue, var(--device-local))`. Die Kachel aktualisiert diese Variablen über `VisuToolkitTileHTML()` und meldet Änderungen per Browser-Ereignis `visu-toolkit-colors`. Für IPSView ergänze `VisuToolkitStatusCSS(true)` in der geschützten Ausgabe. Bindungen an vorhandene `IPSViewStyle…Color`-Felder fließen bereits vor der Ableitung weiterer Stilfarben ein.
 
+### Optionales Design der Kachelvisualisierung
+
+Ab Visu Toolkit 1.5 kann die Zentrale über `WWXVT_GetColors` zusätzlich das eigene Design der zugeordneten Kachelvisualisierung liefern. Bei individuellen Benutzereinstellungen ist `design` leer. Das [Beispiel von Wilkware](https://github.com/Wilkware/VisuToolkit/blob/main/VisuCore/README.md) beschreibt die Felder. Ältere Zentralen, bestehende Statuszuordnungen und der automatische Farbmodus bleiben ohne zusätzliche Designauswahl unverändert.
+
+### Gemeinsame Auswahl der Gestaltungsquelle
+
+Module mit `VISU_TOOLKIT_BINDINGS` können die Auswahl in beiden Designern oder für eine einzelne Ausgabe aktivieren. Verwende für die Kachel den `VisualizationThemeConfigurationHelper` und für IPSView den `IPSViewStyleConfigurationHelper` mit `VISU_TOOLKIT_IPSVIEW_ROLES`. Die vorhandenen Aufrufe von `RegisterVisuToolkitProperties()`, `ApplyVisuToolkit()` und `VisuToolkitForm($form)` bleiben bestehen. Übergib das vollständige Formular einschließlich der modulspezifischen Farbkarten an den Helper.
+
+```php
+protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile', 'ipsview'];
+```
+
+In den Abschnitten `TileDesignerColors` und `IPSViewDesignerStyle` steht dann jeweils die **Gestaltungsquelle** zur Verfügung.
+
+| Auswahl | Wirkung nach dem Speichern |
+|---|---|
+| Eigene Gestaltung verwenden | Die lokalen Einstellungen und die bisherige native Darstellung gelten wieder. |
+| Farben aus Visu Toolkit übernehmen | Die gewählte Zentrale liefert die vom Modul verwendeten Rollen und Palettenfarben. |
+| Vollständiges Design aus Visu Toolkit übernehmen | Zusätzlich gelten die verfügbaren Designwerte der Kachelvisualisierung dieser Zentrale. |
+
+Bei mehreren Zentralen enthält die Liste je Zentrale beide Übernahmeoptionen mit Namen und ID. Die Auswahl gilt für jede Ausgabe separat. Bei IPSView muss zuerst der eigene Stil aktiv sein. Die Auswahl bleibt bei einem Wechsel zu einer Vorlage, einem Profil oder einem Medium gespeichert und ruht dort. Ausfälle führen zu keinem automatischen Wechsel der Zentrale.
+
+Die Auswahl speichert die vorhandene `VisuToolkitColorSource` und das neue boolesche Feld `VisuToolkitUseDesign` zusammen. Für IPSView tragen beide Namen das Präfix `IPSView`. Die Designoption ist standardmäßig aus. Vorhandene positive IDs bleiben Farbzuordnungen. Eine gespeicherte Zuordnung für reine Statusfarben erscheint als zusätzliche bisherige Einstellung. Die ursprüngliche Instanz-ID bleibt beim Wechsel erhalten. Ohne Freigabe der jeweiligen Ausgabe bleibt deren bisherige Auswahl unverändert. Module mit eigenem Formular können weiterhin stattdessen `protected function VisuToolkitDesignEnabled(bool $ipsView): bool` überschreiben.
+
+Nach dem Speichern zeigt das Formular die Zahl empfangener Designparameter und die übernommenen Werte der vorhandenen Felder. Für die Farbmuster verwendet es die Beschriftungen der jeweiligen Modulfelder. Nur übernommene Felder sind gesperrt. Deckkräfte, Rahmenbreiten und weitere lokale Optionen bleiben verfügbar. Ältere Zentralen, fehlende eigene Designs und unvollständige Daten werden getrennt erläutert. Verfügbare Rollen und Palettenfarben bleiben dabei wirksam.
+
+`VisualizationThemeDesignPropertyValues($design)` und `IPSViewDesignPropertyValues($design)` ordnen die geprüften Designwerte den lokalen Eigenschaftsnamen für die Legende zu. Sie liefern Farben als `#RRGGBB` und den IPSView-Radius in Pixeln. Sie ändern keine gespeicherten Werte.
+
+`VisuToolkitDesign(false)` liefert die geprüften Werte für die Kachel, `VisuToolkitDesign(true)` für IPSView. Beide lesen den Instanzpuffer. Bei fehlendem Design ist das Ergebnis `[]`. Fehlende oder ungültige Einzelfelder bleiben ausgelassen. Verwende je Feld die bisherige Darstellung als Rückfall.
+
+| Bereich | Originalschlüssel und Format |
+|---|---|
+| Appbar und Seite | `primaryBackgroundColor`, `primaryTextColor`, `secondaryBackgroundColor`, `secondaryTextColor` |
+| Kachel und Inhalt | `defaultCardColor`, `onDefaultCardColor`, `onDarkCardColor`, `onLightCardColor` |
+| Akzent, Fehlerflächen und Diagramme | `accentColor`, `onAccentColor`, `errorColor`, `onErrorColor`, `defaultChartColor` |
+| Größen und Titel | Ganzzahlige Designwerte für `borderRadius` (0–10), `titleSizeStrategy` und `fixedTitleSizeIndex` (je 0–2) |
+
+Die Farben haben das Format `#RRGGBB`. Der Radius bleibt ein Designwert ohne Umrechnung in Pixel. Die Rolle `roles.error` bleibt unabhängig von der Fehlerfläche `design.errorColor`. Ihre Zuordnung bestimmt die Zentrale.
+
+Bei aktivierter Designoption enthält `VisuToolkitReferences()` zusätzlich die verknüpften Kachelvisualisierungen. Der Helper beobachtet deren Einstellungen, Status und Entfernung auch bei zunächst leerem Design. Er liest die betroffenen Zentralen ereignisgesteuert neu ein. Eigene Registrierungen des Moduls bleiben erhalten.
+
+Für die erste Darstellung liest das Modul `VisuToolkitDesign()` mit dem passenden Ausgabeparameter. Bei Änderungen der Kachel enthält die bestehende Nachricht `visu-toolkit-status` zusätzlich das Feld `design`, sofern sich das Design geändert hat. `VisuToolkitTileHTML()` reicht es im Browser als `event.detail` von `visu-toolkit-design` weiter. Das Objekt ersetzt den vorherigen Stand vollständig, ein leeres Objekt entfernt ihn. Bei unverändertem Design fehlt das Feld. `RefreshVisuToolkitPages($tile, $ipsView)` berücksichtigt auch reine Designänderungen der betroffenen Ausgaben.
+
+### Gestaltung von Kachel und IPSView
+
+Bei aktivierter Designübernahme ergänzen sich die bestehenden Helper. `VisualizationThemeCSS()` liefert weiterhin die lokale Grundlage. `VisuToolkitTileHTML()` legt die Designwerte aus `VisualizationThemeDesignTokens($design)` in derselben austauschbaren CSS-Schicht wie die Rollen darüber. Für statische Kacheln gehört `VisuToolkitStatusCSS(false)` hinter das Grundthema. Die optionale Eigenschaft `theme` der Kachelnachricht enthält bei jeder Aktualisierung alle aktiven Designvariablen. Beim Wechsel zu einem unvollständigen oder leeren Design verschwinden entfallene Variablen sofort.
+
+Für den **eigenen IPSView-Stil** berücksichtigt `IPSViewResolvedStyle()` das Design nach den bisherigen Farbzuordnungen und vor der Berechnung von Kontrasten, weichen Farben und Verläufen. `IPSViewStyleCSSVariables()` liefert die fertige Darstellung. Lokale Einstellungen, Deckkräfte, Transparenz, Schatten, Schrift und Rahmenbreite bleiben gespeichert. Medien, Profile und Vorlagen behalten ihre Gestaltung.
+
+| Bereich | Kachel mit Präfix `--symc-` | IPSView mit Präfix `--ipsview-role-` |
+|---|---|---|
+| Appbar | `appbar-background`, `appbar-text` | `appbar-background`, `appbar-text` |
+| Äußere Seite | `page-background`, `page-text` | `view-background`, `view-text` |
+| Kachel | `background`, `text` | `page-background`, `text-primary` sowie Beschriftungen, Bedienelemente und Popups |
+| Dynamische Kacheln | `on-dark-card`, `on-light-card` | `on-dark-card`, `on-light-card` |
+| Akzent | `accent`, `on-accent` | `accent`, `accent-contrast` sowie aktive Bedienelemente |
+| Fehlerfläche | `error-background`, `on-error` | `error-background`, `on-error` |
+| Diagramm | `chart` | `chart` |
+| Ecken | `radius-small`, `radius-medium`, `radius-large` | `radius` |
+| Titel | `title-size-strategy`, `fixed-title-size-index` | `title-size-strategy`, `fixed-title-size-index` |
+
+Die Helper skalieren den Radius pro Stufe um 2, 3 und 4 Pixel für kleine, mittlere und große Elemente. IPSView verwendet die mittlere Größe. Bei Stufe 0 sind die Ecken rechtwinklig. Die beiden Titelangaben bleiben dimensionslose Indizes für die Titelkomponente. Sie verändern weder die allgemeine Schriftgröße noch die Skalierung.
+
+Verwende die zur jeweiligen Fläche passende Textfarbe. Die normale Kachelüberschrift folgt weiterhin der Textfarbe, sofern keine eigene Überschriftenfarbe gesetzt ist. Die Fehlerfläche bleibt von den Statusfarben getrennt. Bei nativen IPSView-Diagrammen liefert `defaultChartColor` die Grundfarbe für `ChartGraphLineColor` und `ChartGraphFillColor`. Aktivierte Einzelwerte haben Vorrang. Minimum und Maximum behalten ihre Rollen.
+
 ## VisualizationThemeConfigurationHelper
 
 `VisualizationDesignerPanel()` baut für Kachel und IPSView jeweils ein
