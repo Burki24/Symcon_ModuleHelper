@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "repository": "Burki24/Symcon_ModuleHelper",
-  "repository_version": "3.32.0",
+  "repository_version": "3.33.0",
   "helpers": {
     "ChunkedJsonTransferHelper": {
       "file": "src/ChunkedJsonTransferHelper.php",
@@ -201,8 +201,8 @@
     },
     "IPSViewStyleConfigurationHelper": {
       "file": "src/IPSViewStyleConfigurationHelper.php",
-      "version": "1.1.4",
-      "sha256": "a670ac8046482721068af1af3ea56b31f4ec36848b7825feaa818469cfc5b1b4",
+      "version": "1.2.0",
+      "sha256": "6574ced13cfa9a8655df2ea5c08ae77a53c11658b4f53c0df02fffda40f80927",
       "dependencies": [
         "IPSViewControlThemeHelper",
         "IPSViewStyleHelper"
@@ -217,8 +217,8 @@
     },
     "IPSViewStyleHelper": {
       "file": "src/IPSViewStyleHelper.php",
-      "version": "1.6.13",
-      "sha256": "6b4d0e8977be1a74449e651543092e9a2175643c632fc15b16b49e4d99b2642c",
+      "version": "1.7.0",
+      "sha256": "f6ecc960cead517dab846c87946ac3a771ec161dde424b78876d5f2db54f355d",
       "dependencies": [
         "HelperTranslationHelper",
         "IPSViewFontCatalogHelper",
@@ -310,13 +310,13 @@
     },
     "VisualizationThemeHelper": {
       "file": "src/VisualizationThemeHelper.php",
-      "version": "1.1.2",
-      "sha256": "ffd5ba38a26191fd40c5900f8338ae520fa12904474493712eac7975304f4672"
+      "version": "1.2.0",
+      "sha256": "96e0683fa45b55de5731cf5c62710ef611dbea2bca211c9b3be2c2a5a3da27a3"
     },
     "VisuToolkitHelper": {
       "file": "src/VisuToolkitHelper.php",
-      "version": "1.1.0",
-      "sha256": "dc0544c1a2a3f78dfc2253cf17f9605e41eb53ba8dbdb85fe3f8f917a7d759dc",
+      "version": "1.2.0",
+      "sha256": "1d910ac7d40a16e0f70a60ce757f283e3ce394aa794fc2f61ec0d7885f150be4",
       "dependencies": [
         "HelperTranslationHelper"
       ],
@@ -324,14 +324,14 @@
         {
           "file": "src/translations/VisuToolkitHelper.json",
           "target": "translations/VisuToolkitHelper.json",
-          "sha256": "7fc9da3181029a076dbb29436baa4617ee616c26c18c6c36da7c64ac41bee560"
+          "sha256": "f4ea1f54592e7c91bb55223b4e39e609787e7834661a538109743d49446b79d9"
         }
       ]
     },
     "VisualizationThemeConfigurationHelper": {
       "file": "src/VisualizationThemeConfigurationHelper.php",
-      "version": "1.0.4",
-      "sha256": "af5beb5be9be1e7f055751c06e890eca3896627659ba772478b4a626c08bcd93",
+      "version": "1.1.0",
+      "sha256": "129dbba3d5346893c9f2d9cce5b1d43996c604b20c55d639018a27a9f654158b",
       "dependencies": [
         "HelperTranslationHelper",
         "VisualizationThemeHelper",
@@ -464,6 +464,6 @@
       "sha256": "026449d04c60e1623c2f66dd7df38334f1168196b534b96a411e9285a81f1a94"
     }
   },
-  "repository_build": 162697537,
-  "repository_date": 1798647759
+  "repository_build": 118957594,
+  "repository_date": 1798755873
 }
