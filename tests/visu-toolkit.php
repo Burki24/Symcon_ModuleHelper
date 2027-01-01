@@ -58,6 +58,8 @@ class ToolkitProbe
         HandleVisuToolkitMessage as public notify;
         VisuToolkitDecode as public decode;
         VisuToolkitDesign as public design;
+        VisuToolkitSelectionColors as public selectionColors;
+        VisuToolkitStatusCSS as public css;
         VisuToolkitReferences as public references;
         VisuToolkitTileHTML as public render;
         VisuToolkitIPSViewStyle as public custom;
@@ -638,4 +640,48 @@ assertSameValue('Use full design from Visu Toolkit', $fields[$tileSelect]['optio
 assertSameValue([12, false], array_column($fields[$tileSelect]['options'][1]['value'], 'value'), 'Pre-existing automatic source remains in color mode');
 assertFalseValue(isset($single->properties['IPSViewVisuToolkitUseDesign']), 'Opt in per output');
 assertSameValue([-1, 12], array_column($fields['IPSViewVisuToolkitColorSource']['options'], 'value'), 'Unchanged IPSView picker uses scalar IDs');
+assertFalseValue(isset($designer->properties['TileAutoSelectionContrast']), 'Design-only hosts keep their existing controls');
+$selection = new class() extends DesignerToolkitProbe {
+    protected const VISU_TOOLKIT_SELECTION_OUTPUTS = ['tile', 'ipsview'];
+};
+$cores[11] = $core;
+$cores[21] = $visu;
+$links[11] = 21;
+$json[11] = $response($example);
+foreach (['Tile', 'IPSView'] as $output) {
+    $prefix = $output === 'Tile' ? '' : 'IPSView';
+    $selection->properties[$prefix . 'VisuToolkitColorSource'] = 11;
+    assertFalseValue($selection->properties[$output . 'AutoSelectionContrast'], 'Contrast correction defaults to off');
+    $selection->properties[$prefix . 'VisuToolkitUseDesign'] = true;
+}
+$selection->apply();
+$fields = $selection->designers();
+assertSameValue('CheckBox', $fields['TileAutoSelectionContrast']['type'], 'Tile opt-in');
+assertTrueValue($fields['IPSViewAutoSelectionContrast']['enabled'], 'Custom IPSView opt-in');
+assertSameValue('#D1F6F0', $selection->selectionColors(false)['--visu-toolkit-selection'], 'Composite 18 percent over white');
+assertSameValue('#FFFFFF', $selection->selectionColors(true)['--visu-toolkit-selection-text'], 'Preserve supplied white by default');
+$selection->properties['IPSViewAutoSelectionContrast'] = true;
+$selection->apply();
+assertSameValue('#000000', $selection->selectionColors(true)['--visu-toolkit-selection-text'], 'Correct white on turquoise');
+assertSameValue('#FFFFFF', $selection->selectionColors(false)['--visu-toolkit-on-accent'], 'Independent tile setting');
+assertTrueValue(str_contains($selection->css(true), '--visu-toolkit-design-accent:#00CDAB'), 'Publish the accent separately');
+$selection->properties['TileAutoSelectionContrast'] = true;
+$selection->apply();
+$last = end($selection->payloads);
+assertSameValue('#000000', $last['colors']['--visu-toolkit-on-accent'], 'Refresh open tiles when only the switch changes');
+$json[11] = $response(['accentColor' => '#000011', 'onAccentColor' => '#FFEEEE', 'defaultCardColor' => '#000000', 'onDefaultCardColor' => '#111111']);
+$selection->notify(21, IM_CHANGESETTINGS);
+assertSameValue('#FFEEEE', $selection->selectionColors(true)['--visu-toolkit-selection-text'], 'Keep legible text');
+assertSameValue('#FFFFFF', $selection->selectionColors(false)['--visu-toolkit-selection-text'], 'Correct dark text on a dark card');
+$selection->properties['IPSViewStyleSource'] = $selection::IPSVIEW_STYLE_SOURCE_DARK;
+$selection->apply();
+assertFalseValue($selection->designers()['IPSViewAutoSelectionContrast']['enabled'], 'Protect presets');
+assertSameValue([], $selection->selectionColors(true), 'No overrides for presets');
+$json[11] = $response(['borderRadius' => 0]);
+$selection->notify(21, IM_CHANGESETTINGS);
+assertSameValue([], $selection->selectionColors(false), 'Release all selection tokens when the accent disappears');
+$selection->properties['VisuToolkitUseDesign'] = false;
+$json[11] = $response($example);
+$selection->apply();
+assertSameValue([], $selection->selectionColors(false), 'No overrides for palette mode');
 echo "Visu Toolkit checks passed.\n";

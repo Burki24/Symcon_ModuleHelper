@@ -1110,6 +1110,16 @@ Bei mehreren Zentralen enthält die Liste je Zentrale beide Übernahmeoptionen m
 
 Die Auswahl speichert die vorhandene `VisuToolkitColorSource` und das neue boolesche Feld `VisuToolkitUseDesign` zusammen. Für IPSView tragen beide Namen das Präfix `IPSView`. Die Designoption ist standardmäßig aus. Vorhandene positive IDs bleiben Farbzuordnungen. Eine gespeicherte Zuordnung für reine Statusfarben erscheint als zusätzliche bisherige Einstellung. Die ursprüngliche Instanz-ID bleibt beim Wechsel erhalten. Ohne Freigabe der jeweiligen Ausgabe bleibt deren bisherige Auswahl unverändert. Module mit eigenem Formular können weiterhin stattdessen `protected function VisuToolkitDesignEnabled(bool $ipsView): bool` überschreiben.
 
+Für Auswahl und Tastaturfokus kannst du zusätzlich pro Ausgabe die Akzentfarbe des Designs bevorzugen.
+
+```php
+protected const VISU_TOOLKIT_SELECTION_OUTPUTS = ['tile', 'ipsview'];
+```
+
+Der Helper ergänzt **Textkontrast der Auswahl automatisch korrigieren (Design-Akzentfarbe)**. Die Schalter `TileAutoSelectionContrast` und `IPSViewAutoSelectionContrast` sind anfangs aus. Bei weniger als 4,5:1 Kontrast wählt die aktive Korrektur Schwarz oder Weiß mit dem höheren Kontrast. Gespeicherte Farben, Statusrollen und IPSView-Vorlagen bleiben erhalten. Aktiviere diese Option nur für Ausgaben mit Designauswahl und entsprechenden Bedienelementen.
+
+`VisuToolkitSelectionColors($ipsView)` liefert dieselben CSS-Werte wie `VisuToolkitStatusCSS` und die Kachelaktualisierung. Verwende `--visu-toolkit-design-accent` für Rahmen und Fokus, `--visu-toolkit-on-accent` für Schrift auf der Akzentfarbe. Für eine Auswahl gehören `--visu-toolkit-selection` und `--visu-toolkit-selection-text` zusammen. Auf der Kachel mischt der Helper 18 Prozent Akzent mit der Kartenfarbe und prüft die Kartenschrift. In IPSView prüft er die Akzentschrift direkt auf der Akzentfarbe. Ohne Kartenfarbe entfällt das gemischte Paar. Ohne Akzent entfallen sämtliche Auswahlwerte. Gib als CSS-Ersatz jeweils die bisherige Farbe an. Module mit eigenem Kontrastschalter wie OpenWoIst behalten diesen ohne zusätzliche Konstante.
+
 Nach dem Speichern zeigt das Formular die Zahl empfangener Designparameter und die übernommenen Werte der vorhandenen Felder. Für die Farbmuster verwendet es die Beschriftungen der jeweiligen Modulfelder. Nur übernommene Felder sind gesperrt. Deckkräfte, Rahmenbreiten und weitere lokale Optionen bleiben verfügbar. Ältere Zentralen, fehlende eigene Designs und unvollständige Daten werden getrennt erläutert. Verfügbare Rollen und Palettenfarben bleiben dabei wirksam.
 
 `VisualizationThemeDesignPropertyValues($design)` und `IPSViewDesignPropertyValues($design)` ordnen die geprüften Designwerte den lokalen Eigenschaftsnamen für die Legende zu. Sie liefern Farben als `#RRGGBB` und den IPSView-Radius in Pixeln. Sie ändern keine gespeicherten Werte.
