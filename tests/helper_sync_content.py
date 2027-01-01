@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -25,6 +26,54 @@ def blob_sha(raw):
 
 
 class ContentTests(unittest.TestCase):
+    def test_retained_bundle_tracks_only_the_delivered_dependency_and_stays_current(self):
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        helper = "VisualizationAssetHelper"
+        page = "IPSViewHTMLPageHelper"
+        target = f"libs/helper/{helper}.php"
+        config = {"source_repository": "Burki24/Symcon_ModuleHelper", "helpers": {helper: {"target": target}}}
+        with patch.object(MODULE, "SOURCE_SHA", "original"):
+            files, entries = MODULE.bundle_files(manifest, helper, target)
+            _, retained = MODULE.bundle_files(manifest, page, f"libs/helper/{page}.php")
+        expected = {"name": helper, **entries[helper]}
+        stale = {**expected, "version": "0.0.1", "sha256": "old", "source_sha": "older", "assets": []}
+        unrelated = [{**stale, "path": "other/copy.php"}, {**stale, "name": "OtherHelper"}]
+        retained[page]["dependencies"] = [stale, *unrelated]
+        before = {"helpers": {**retained, **entries}}
+        files[".helper-sync.json"] = json.dumps(config).encode()
+        files["libs/helper/manifest.json"] = (json.dumps(before, indent=4) + "\n").encode()
+        files["libs/helper/README.md"] = MODULE.readme(before, "en")
+
+        def content(repo, path, branch):
+            return files[path], "local"
+
+        with patch.object(MODULE, "content", content), patch.object(
+            MODULE, "create_sync_commit", return_value=None
+        ) as commit, patch.object(MODULE, "SOURCE_SHA", "later"):
+            MODULE.sync(REPO, "dev", helper, manifest["helpers"][helper], manifest, True, "SQUASH")
+            written = commit.call_args.args[3]
+            self.assertEqual(
+                {p for p, data in written.items() if files[p] != data},
+                {"libs/helper/manifest.json", "libs/helper/README.md"},
+            )
+            updated_page = {**retained[page], "dependencies": [expected, *unrelated]}
+            after = {"helpers": {page: updated_page, **entries}}
+            self.assertEqual(json.loads(written["libs/helper/manifest.json"]), after)
+            self.assertEqual(written["libs/helper/README.md"], MODULE.readme(after, "en"))
+            files.update(written)
+            with patch.object(MODULE, "SOURCE_SHA", "next"):
+                MODULE.sync(REPO, "dev", helper, manifest["helpers"][helper], manifest, True, "SQUASH")
+            commit.assert_called_once()
+
+    def test_transitive_delivery_preserves_independent_provenance(self):
+        dependency = {"name": "Shared", "path": "Shared.php", "version": "2", "source_sha": "new"}
+        delivered = {"Root": {"path": "Root.php", "dependencies": [dependency]}}
+        current = {**dependency, "source_sha": "original"}
+        retained = {"dependencies": [current, {**current, "version": "1"}]}
+        MODULE.refresh_retained_dependencies({"Legacy": retained}, delivered)
+        self.assertEqual(retained["dependencies"], [current, dependency])
+        self.assertEqual(dependency["source_sha"], "new")
+
     def test_actual_large_map_asset_uses_blob_fallback(self):
         raw = (ROOT / "src/maps/vendor/maplibre-gl.js").read_bytes()
         self.assertGreater(len(raw), 1024 * 1024)
