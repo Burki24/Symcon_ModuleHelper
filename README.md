@@ -1931,6 +1931,8 @@ Nach der Metadatenfreigabe auf `main` erzeugt `.github/workflows/helper-sync.yml
 
 Verweisen ältere, noch vorhandene Bundles auf dieselbe gelieferte Datei (gleicher Helper-Name und Zielpfad), gleicht der Sync auch diese Verweise ab. So zeigen Manifest und generierte README dieselbe Version und Prüfsumme an. Bisherige Dateien und Abonnements bleiben erhalten.
 
+Für Zielbranches mit `"cleanup_merged_branches": true` prüft ein separater Workflow alle sechs Stunden, ob übernommene Helper-Bot-Branches entfernt werden können. Er lässt veränderte, geschützte und noch von offenen PRs verwendete Branches stehen. Die [Anleitung zur Bereinigung](HELPER_SYNC_SETUP.md#übernommene-helper-branches-bereinigen) beschreibt die Prüfungen und den manuellen Vorschaulauf.
+
 Für den repositoryübergreifenden Zugriff wird eine GitHub App verwendet. Im Repository `Symcon_ModuleHelper` werden dafür benötigt:
 
 - Repository-Variable `HELPER_SYNC_APP_CLIENT_ID`

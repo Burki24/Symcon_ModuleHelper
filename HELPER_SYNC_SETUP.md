@@ -85,7 +85,35 @@ In jedem Consumer-Repository:
 1. **Settings → General → Pull Requests → Allow auto-merge** aktivieren.
 2. **Allow squash merging** aktiviert lassen.
 3. Für jeden in `.github/helper-consumers.json` konfigurierten Zielbranch eine Branch Protection Rule oder ein Ruleset mit den gewünschten **Required status checks** einrichten.
-4. Optional **Automatically delete head branches** aktivieren, damit der `helper-sync/...`-Branch nach dem Merge entfernt wird.
+
+### Übernommene Helper-Branches bereinigen
+
+Setze in `.github/helper-consumers.json` für jeden gewünschten Zielbranch
+`"cleanup_merged_branches": true`. Ohne diese ausdrückliche Auswahl bleibt
+die Bereinigung aus. Die repositoryweite GitHub-Option **Automatically delete
+head branches** ist dafür nicht erforderlich und würde auch andere PRs betreffen.
+
+**Clean merged helper branches** läuft auf `main` täglich um 00:23, 06:23,
+12:23 und 18:23 UTC. Bei Änderungen am Bereinigungsskript, Workflow oder der
+Consumer-Liste auf `main` läuft eine Vorschau. Ein manueller Lauf zeigt
+standardmäßig ebenfalls nur die Vorschau. Erst die Option `apply` aktiviert
+das Löschen bei einem manuellen Lauf.
+
+Die bestehende GitHub App erhält für diesen Lauf nur die ausgewählten
+Repositories mit Lesezugriff auf Pull Requests und Schreibzugriff auf Inhalte.
+Geprüft werden ausschließlich ungeschützte `helper-sync/`-Branches. Der
+übernommene PR muss zum Zielbranch und zum generierten Branchnamen passen.
+PR und einziger Commit müssen von `burki24-helper-sync[bot]` stammen und
+der PR darf nur Dateien in `libs/helper/` ändern. Offene PRs mit diesem
+Branch als Quelle oder Ziel verhindern die Löschung.
+
+Die GitHub-Mutation [updateRefs](https://docs.github.com/en/graphql/reference/git#updaterefs)
+bindet das Löschen über `beforeOid` an die geprüfte Commit-ID. Bei einem
+Fehler prüft der Lauf weitere Kandidaten und meldet den Fehler abschließend.
+Der nächste Lauf prüft verbliebene Branches erneut. Einträge im Protokoll
+lauten `kept`, `would delete` oder `deleted`. Lokale Branches bleiben erhalten.
+
+### Auto-Merge konfigurieren
 
 Die globale Vorgabe steht in `.github/helper-consumers.json`:
 
