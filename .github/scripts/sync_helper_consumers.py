@@ -753,6 +753,35 @@ def preserve_unchanged_source_shas(
             preserve_unchanged_source_shas(previous, dependency)
 
 
+def refresh_retained_dependencies(
+    helpers: dict[str, Any],
+    delivered: dict[str, dict[str, Any]],
+) -> None:
+    """Keep retained bundles consistent with shared files in this delivery."""
+    references = {}
+    for name, entry in delivered.items():
+        for dependency in entry.get("dependencies", []):
+            references.setdefault((dependency["name"], dependency["path"]), dependency)
+        # Prefer the directly subscribed file and keep dependency lists flat.
+        references[name, entry["path"]] = {
+            "name": name, **{key: value for key, value in entry.items() if key != "dependencies"}
+        }
+
+    for name, entry in helpers.items():
+        if name in delivered or not isinstance(entry, dict):
+            continue
+        dependencies = entry.get("dependencies", [])
+        for index, previous in enumerate(dependencies):
+            if not isinstance(previous, dict):
+                continue
+            key = (str(previous.get("name", "")), str(previous.get("path", "")))
+            if key in references:
+                updated = references[key].copy()
+                preserve_unchanged_source_shas(previous, updated)
+                if updated != previous:
+                    dependencies[index] = updated
+
+
 def synchronization_batch(
     manifest: dict[str, Any],
     selected_helpers: list[str],
@@ -834,6 +863,7 @@ def sync(
             if dependency_name and dependency_name not in subscriptions:
                 target_helpers.pop(dependency_name, None)
     target_helpers.update(target_entries)
+    refresh_retained_dependencies(target_helpers, target_entries)
 
     files = dict(source_files)
     manifest_raw = (

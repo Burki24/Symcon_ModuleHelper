@@ -74,6 +74,8 @@ Bei einer Änderung unter `src/` oder an `manifest.json`:
 9. prüft Bot-Autor, `helper-sync/`-Branch, Zielbranch und den tatsächlichen Dateiumfang,
 10. aktiviert bei einem reinen Helper-PR automatisch Squash-Auto-Merge.
 
+Bleibt nach dem Ende eines Abos ein Bundle im Consumer erhalten, aktualisiert der Sync darin bestehende Abhängigkeitsverweise nur bei gleichem Helper-Namen und identischem Zielpfad im aktuellen Lieferumfang. Das gilt auch für transitiv gelieferte Dateien. Version, Prüfsummen und Asset-Liste folgen der gelieferten Datei. Bei unverändertem Inhalt bleibt die bisherige `source_sha` erhalten. Der Sync reaktiviert dabei kein Abo und löscht keine Dateien.
+
 GitHub führt den PR bei konfigurierten Branch-Protection-Regeln oder Rulesets erst zusammen, wenn die vorgeschriebenen Bedingungen erfüllt sind. Kann Auto-Merge nicht aktiviert werden, weil GitHub den PR bereits als `clean` meldet oder keine Branch-Protection-Regel vorhanden ist, darf der Sync nur den zuvor vollständig validierten Helper-PR direkt zusammenführen. Dabei werden Bot-Autor, Ziel- und Quellbranch, erwarteter Head-SHA, Merge-Methode und tatsächlicher Dateiumfang erneut geprüft. Sobald eine nicht zum erzeugten Helper-Bundle gehörende Datei im PR auftaucht, wird Auto-Merge beziehungsweise der direkte Fallback-Merge verweigert.
 
 ### Erforderliche Consumer-Einstellungen
