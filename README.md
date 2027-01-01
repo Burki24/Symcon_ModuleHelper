@@ -1055,6 +1055,10 @@ unverändert; neue Metadatenfelder ergänzen den bisherigen Vertrag.
 
 ## VisuToolkitHelper
 
+Die [technische Abschlussdokumentation mit Kompatibilitätsmatrix](docs/VISU_TOOLKIT_COMPATIBILITY.md)
+ordnet die Entwicklungsstände den geprüften Kachel- und IPSView-Ausgaben zu.
+Sie beschreibt das Verhalten bestehender Installationen und die noch offenen Systemtests.
+
 Der optionale Helper verbindet eine bestehende Kachel und auf Wunsch ihren eigenen IPSView-Stil mit der **Visu Zentrale** von Wilkware. Voraussetzungen für die Anbindung sind eine aktive Visu-Core-Instanz und `WWXVT_GetColors` (Visu Toolkit ab 1.3). Symcon 9.0 und Installationen ohne Toolkit behalten ihre bisherige Darstellung. Die Installation des Toolkits ist keine Voraussetzung für die Module.
 
 1. Abonniere `VisuToolkitHelper` im Consumer und verwende den Trait. Definiere `VISU_TOOLKIT_ROLES` sowie bei eigener IPSView-Ausgabe `VISU_TOOLKIT_IPSVIEW_ROLES` als Listen der tatsächlich verwendeten Rollen. Die erlaubten Schlüssel sind `info` (Information), `ok` (Erfolg), `warning` (Warnung) und `error` (Fehler).

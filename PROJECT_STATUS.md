@@ -1,5 +1,14 @@
 # Symcon ModuleHelper & IPSView – Project Status
 
+## Visu Toolkit acceptance and compatibility
+
+The [compatibility matrix](docs/VISU_TOOLKIT_COMPATIBILITY.md) records the
+1 January 2027 baseline for eight libraries across nine development branches.
+Automated checks cover 83 designer outputs. The Symcon 10.0 acceptance run
+verified a live accent change and its reversal for 28 tile targets and 22 IPSView
+embeddings. Native IPSView inspection and separate OpenCalendar runs on the
+minimum Symcon versions remain open.
+
 ## Optional Visu Toolkit design
 
 The shared tile and IPSView helpers render an explicitly selected Visu Core design. Tiles replace a separate CSS layer on updates. The custom IPSView style preserves surface opacity and resolves design colors before deriving contrast and gradients. Native chart defaults respect individual overrides. Title settings remain indices for consumers.
