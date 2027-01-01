@@ -1929,6 +1929,8 @@ Helper-Abhängigkeiten werden im zentralen Manifest ausschließlich als `depende
 
 Nach der Metadatenfreigabe auf `main` erzeugt `.github/workflows/helper-sync.yml` pro Consumer und konfiguriertem Zielbranch höchstens einen Update-Branch und Pull Request für die ausgewählten abonnierten Helper. Mehrere Helper werden auch bei aktiviertem Auto-Merge in einem gemeinsamen Bundle zusammengefasst, damit parallel wartende Helper-PRs nicht dasselbe Manifest überschreiben. Der Sync aktualisiert das abonnierte Helper-Bundle einschließlich deklarierter Abhängigkeiten und Assets sowie `libs/helper/manifest.json` und `libs/helper/README.md`. Übersetzungskataloge werden dadurch gemeinsam mit dem zugehörigen Helper verteilt.
 
+Verweisen ältere, noch vorhandene Bundles auf dieselbe gelieferte Datei (gleicher Helper-Name und Zielpfad), gleicht der Sync auch diese Verweise ab. So zeigen Manifest und generierte README dieselbe Version und Prüfsumme an. Bisherige Dateien und Abonnements bleiben erhalten.
+
 Für den repositoryübergreifenden Zugriff wird eine GitHub App verwendet. Im Repository `Symcon_ModuleHelper` werden dafür benötigt:
 
 - Repository-Variable `HELPER_SYNC_APP_CLIENT_ID`
