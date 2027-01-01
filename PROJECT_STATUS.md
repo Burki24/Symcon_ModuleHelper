@@ -6,6 +6,10 @@ The shared tile and IPSView helpers render an explicitly selected Visu Core desi
 
 Consumers can opt into the shared design selector per output through `VISU_TOOLKIT_DESIGN_OUTPUTS`. One selection saves the concrete core ID and the design flag together. The form shows applied values and locks only the fields supplied by the active source. Existing consumers keep their previous selectors until they opt in.
 
+## Selection contrast
+
+Design consumers can enable selection colors per output. A linked accent takes precedence for selection and focus. Text correction defaults to off and applies only below 4.5:1. Custom IPSView controls use the solid accent. Tile selections use an 18 percent blend over the card. Presets and status colors retain their own values.
+
 ## Automatic Visu Toolkit colors
 
 OpenWoIst opts into independent tile and custom IPSView color sources. The helper validates the eight schema 1 roles and eight palette entries, translates their names and publishes only the keys the module binds. A saved status-only link remains effective until the user chooses automatic colors or switches the link off. IPSView presets, media and stored local colors remain intact.
