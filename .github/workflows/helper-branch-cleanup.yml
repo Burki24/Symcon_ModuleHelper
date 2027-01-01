@@ -1,0 +1,67 @@
+name: Clean merged helper branches
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Delete verified merged helper branches
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/helper-consumers.json'
+      - '.github/scripts/cleanup_helper_branches.py'
+      - '.github/workflows/helper-branch-cleanup.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helper-branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: github.repository == 'Burki24/Symcon_ModuleHelper' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Resolve opted-in repositories
+        id: targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "repositories<<EOF" >> "$GITHUB_OUTPUT"
+          python3 .github/scripts/cleanup_helper_branches.py --repositories >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      - name: Create scoped GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.HELPER_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.HELPER_SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.targets.outputs.repositories }}
+          permission-contents: write
+          permission-pull-requests: read
+
+      - name: Check merged branches and remove eligible refs when enabled
+        shell: bash
+        env:
+          HELPER_SYNC_TOKEN: ${{ steps.app-token.outputs.token }}
+          APPLY: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.apply) }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$APPLY" == "true" ]]; then
+            args+=(--apply)
+          fi
+          python3 .github/scripts/cleanup_helper_branches.py "${args[@]}"
