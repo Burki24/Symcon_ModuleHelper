@@ -7,19 +7,23 @@
   "consumers": [
     {
       "repository": "Burki24/BlueIris",
-      "branch": "dev"
+      "branch": "dev",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/LMNB",
-      "branch": "dev"
+      "branch": "dev",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/OpenCalendar",
-      "branch": "dev"
+      "branch": "dev",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/OpenCalendar",
-      "branch": "dev_9.1"
+      "branch": "dev_9.1",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/WolfWSR",
@@ -27,15 +31,18 @@
     },
     {
       "repository": "Burki24/OpenHomeAlarm",
-      "branch": "dev"
+      "branch": "dev",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/OpenHotWaterCirculationControl",
-      "branch": "dev"
+      "branch": "dev",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/OpenShutterButtonControl",
-      "branch": "dev"
+      "branch": "dev",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/IPSViewAssistant",
@@ -43,7 +50,8 @@
     },
     {
       "repository": "Burki24/eCharts",
-      "branch": "dev"
+      "branch": "dev",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/JSLive",
@@ -51,15 +59,18 @@
     },
     {
       "repository": "Burki24/iCloudServices",
-      "branch": "dev"
+      "branch": "dev",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/OpenWoIst",
-      "branch": "dev"
+      "branch": "dev",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/Symcon_Z2MAutomations",
-      "branch": "dev"
+      "branch": "dev",
+      "cleanup_merged_branches": true
     },
     {
       "repository": "Burki24/IPS_Informations",
