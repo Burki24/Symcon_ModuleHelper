@@ -16,7 +16,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
      * Each role or palette key maps to [tile property, IPSView property]
      * or [] for CSS only. Without bindings the status-only contract applies.
      *
-     * @version 1.2.1
+     * @version 1.3.0
      */
     trait VisuToolkitHelper
     {
